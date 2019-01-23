@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: DerpFest AOSP
+     SPDX-FileCopyrightText: The halogenOS Project
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <string name="trust_apps_manager_name">隐藏的应用</string>
+    <string name="trust_apps_auth_manager">解锁以管理隐藏的应用</string>
+</resources>

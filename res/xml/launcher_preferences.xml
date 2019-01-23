@@ -37,6 +37,12 @@
         launcher:logIdOn="613"
         launcher:logIdOff="614" />
 
+    <Preference
+        android:key="pref_trust_apps"
+        android:persistent="false"
+        android:title="@string/trust_apps_manager_name"
+        android:summary="@string/trust_apps_info_hidden" />
+
     <SwitchPreference
         android:key="pref_sleep_gesture"
         android:title="@string/pref_sleep_gesture_title"
