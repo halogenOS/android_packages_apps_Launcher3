@@ -136,6 +136,7 @@ public class GridCustomizationsProxy implements ProxyProvider {
     private static final String SET_WORKSPACE_ITEMS_LABEL_HIDDEN =
             "/set_workspace_items_label_hidden";
     public static final String WORKSPACE_ITEMS_LABEL_HIDDEN = "/workspace_items_label_hidden";
+    public static final String ICON_THEMED_IN_DRAWER = "/icon_themed_in_drawer";
     public static final String BOOLEAN_VALUE = "boolean_value";
 
     private static final String KEY_SURFACE_PACKAGE = "surface_package";
@@ -156,6 +157,7 @@ public class GridCustomizationsProxy implements ProxyProvider {
 
     private final Context mContext;
     private final ThemePreference mThemePreference;
+    private final ThemeManager mThemeManager;
     private final LauncherPrefs mPrefs;
     private final InvariantDeviceProfile mIdp;
 
@@ -163,12 +165,14 @@ public class GridCustomizationsProxy implements ProxyProvider {
     protected GridCustomizationsProxy(
             @ApplicationContext Context context,
             ThemePreference themePreference,
+            ThemeManager themeManager,
             LauncherPrefs prefs,
             InvariantDeviceProfile idp,
             DaggerSingletonTracker lifeCycle
     ) {
         mContext = context;
         mThemePreference = themePreference;
+        mThemeManager = themeManager;
         mPrefs = prefs;
         mIdp = idp;
         lifeCycle.addCloseable(() -> mActivePreviews.forEach(PreviewLifecycleObserver::binderDied));
@@ -254,6 +258,14 @@ public class GridCustomizationsProxy implements ProxyProvider {
                 Log.d(TAG, "query: path=" + path + ", isMonoThemeEnabled=" + monoThemeEnabled);
                 return cursor;
             }
+            case ICON_THEMED_IN_DRAWER: {
+                MatrixCursor cursor = new MatrixCursor(new String[]{BOOLEAN_VALUE});
+                boolean drawerThemed = mThemeManager.isDrawerThemeEnabled();
+                cursor.newRow().add(BOOLEAN_VALUE, drawerThemed ? 1 : 0);
+                Log.d(TAG, "query: path=" + path
+                        + ", isDrawerThemeEnabled=" + drawerThemed);
+                return cursor;
+            }
             case GET_WORKSPACE_ITEMS_LABEL_HIDDEN:
             case WORKSPACE_ITEMS_LABEL_HIDDEN:
                 if (!com.android.systemui.shared.Flags.workspaceItemsLabelHidden()) {
@@ -332,6 +344,10 @@ public class GridCustomizationsProxy implements ProxyProvider {
                         LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN,
                         values.getAsBoolean(BOOLEAN_VALUE)
                 );
+                return UPDATE_SETTING_SUCCESS;
+            }
+            case ICON_THEMED_IN_DRAWER: {
+                mThemeManager.setDrawerThemeEnabled(values.getAsBoolean(BOOLEAN_VALUE));
                 return UPDATE_SETTING_SUCCESS;
             }
             default:
