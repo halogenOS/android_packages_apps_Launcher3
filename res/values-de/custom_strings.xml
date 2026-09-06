@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+     SPDX-FileCopyrightText: DerpFest AOSP
+     SPDX-License-Identifier: Apache-2.0
+-->
+<resources>
+    <!-- Kill App recents action shortcut -->
+    <string name="recent_task_option_kill_app">Beenden</string>
+    <string name="recents_app_killed">App beendet</string>
+</resources>
