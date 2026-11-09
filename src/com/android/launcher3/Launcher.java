@@ -2246,6 +2246,11 @@ public class Launcher extends StatefulActivity<LauncherState>
     }
 
     /**
+     * Turns the screen off. A launcher without a connection to SystemUI does nothing.
+     */
+    public void turnScreenOff() { }
+
+    /**
      * Informs us that the overlay (-1 screen, typically), has either become visible or invisible.
      */
     public void onOverlayVisibilityChanged(boolean visible) {

@@ -608,6 +608,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     @Override
+    public void turnScreenOff() {
+        SystemUiProxy.INSTANCE.get(this).onKeyEvent(KeyEvent.KEYCODE_SLEEP, getDisplayId());
+    }
+
+    @Override
     public void onOverlayVisibilityChanged(boolean visible) {
         super.onOverlayVisibilityChanged(visible);
         mIsOverlayVisible = visible;
