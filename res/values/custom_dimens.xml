@@ -12,4 +12,5 @@
     <dimen name="all_apps_sheet_edge_width">1dp</dimen>
     <!-- The app list rounds its top corners with the screen radius, but never below this. -->
     <dimen name="all_apps_list_min_corner_radius">28dp</dimen>
+    <dimen name="all_apps_search_bar_corner_radius">13dp</dimen>
 </resources>

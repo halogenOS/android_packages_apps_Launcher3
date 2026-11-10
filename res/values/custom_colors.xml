@@ -7,4 +7,5 @@
     <!-- The edge of the all apps sheet fades from the top colour to the side colour. -->
     <color name="all_apps_sheet_edge_top">#4DFFFFFF</color>
     <color name="all_apps_sheet_edge_side">#4D000000</color>
+    <color name="all_apps_search_bar_outline_over_blur">#40FFFFFF</color>
 </resources>

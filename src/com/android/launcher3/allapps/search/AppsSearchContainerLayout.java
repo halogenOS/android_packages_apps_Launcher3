@@ -19,7 +19,6 @@ import static android.view.View.MeasureSpec.EXACTLY;
 import static android.view.View.MeasureSpec.getSize;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
 
-import static com.android.launcher3.Utilities.prefixTextWithIcon;
 import static com.android.launcher3.icons.IconNormalizer.ICON_VISIBLE_AREA_FACTOR;
 
 import android.content.Context;
@@ -39,7 +38,11 @@ import com.android.launcher3.allapps.AllAppsStore;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.SearchUiManager;
 import com.android.launcher3.search.SearchCallback;
+import com.android.launcher3.util.ViewEx;
+import com.android.launcher3.util.WindowBlurState;
 import com.android.launcher3.views.ActivityContext;
+
+import kotlin.Unit;
 
 import java.util.ArrayList;
 
@@ -72,7 +75,15 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         mSearchQueryBuilder = new SpannableStringBuilder();
         Selection.setSelection(mSearchQueryBuilder, 0);
-        setHint(prefixTextWithIcon(getContext(), R.drawable.ic_allapps_search, getHint()));
+        ViewEx.registerLifecycleTask(this, () -> WindowBlurState.getInstance(context)
+                .forEach(mLauncher.getUiExecutor(), blurs -> updateBackground()));
+    }
+
+    private Unit updateBackground() {
+        setBackgroundResource(mLauncher.isAllAppsBackgroundBlurEnabled()
+                ? R.drawable.bg_all_apps_searchbox_over_blur
+                : R.drawable.bg_all_apps_searchbox);
+        return Unit.INSTANCE;
     }
 
     @Override
