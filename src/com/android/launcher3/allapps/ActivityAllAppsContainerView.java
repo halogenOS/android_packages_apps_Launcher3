@@ -752,8 +752,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             alignParentTop(getSearchRecyclerView(), /* tabs= */ false);
         } else {
             layoutBelow(rvContainer, R.id.all_apps_header);
-            layoutBelow(getSearchRecyclerView(), R.id.all_apps_header);
+            layoutBelow(getSearchRecyclerView(), R.id.search_container_all_apps);
         }
+        Stream.<View>of(mFastScroller, findViewById(R.id.fast_scroller_popup),
+                        mFastScrollLetterLayout)
+                .map(v -> (RelativeLayout.LayoutParams) v.getLayoutParams())
+                .forEach(lp -> lp.addRule(RelativeLayout.ALIGN_TOP, rvContainer.getId()));
         applySheetSpacing();
 
         updateSearchResultsVisibility();
@@ -769,9 +773,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 mAH.get(AdapterHolder.WORK).mRecyclerView,
                 (SearchRecyclerView) mAH.get(SEARCH).mRecyclerView,
                 getCurrentPage(),
-                tabsHidden);
+                tabsHidden,
+                /* fixed= */ !isSearchBarFloating());
 
-        int padding = mHeader.getMaxTranslation();
+        int padding = mHeader.getMaxTranslation()
+                + getResources().getDimensionPixelSize(R.dimen.all_apps_list_top_padding);
         mAH.forEach(adapterHolder -> {
             adapterHolder.mPadding.top = padding;
             adapterHolder.applyPadding();

@@ -27,8 +27,6 @@ import android.animation.TimeInterpolator;
 import android.view.View;
 import android.view.animation.Interpolator;
 
-import com.android.launcher3.R;
-
 /** Coordinates the transition between Search and A-Z in All Apps. */
 public class SearchTransitionController extends RecyclerViewAnimationController {
 
@@ -82,22 +80,14 @@ public class SearchTransitionController extends RecyclerViewAnimationController 
 
         FloatingHeaderView headerView = mAllAppsContainerView.getFloatingHeaderView();
 
-        // Add predictions + app divider height to account for predicted apps which will now be in
-        // the Search RV instead of the floating header view. Note `getFloatingRowsHeight` returns 0
-        // when predictions are not shown.
-        int appsTranslationY = searchHeight + headerView.getFloatingRowsHeight();
+        // Add the part of the header the apps reach under, such as predicted apps which will now
+        // be in the Search RV instead of the floating header view.
+        int appsTranslationY = searchHeight + headerView.getListOverlap();
 
         if (headerView.usingTabs()) {
             // Move tabs below the search results, and fade them out in 20% of the animation.
             headerView.setTranslationY(searchHeight);
             headerView.setAlpha(clampToProgress(searchToAzProgress, 0.8f, 1f));
-
-            // Account for the additional padding added for the tabs.
-            appsTranslationY +=
-                    headerView.getTabsAdditionalPaddingBottom()
-                            + mAllAppsContainerView.getResources().getDimensionPixelOffset(
-                                    R.dimen.all_apps_tabs_margin_top)
-                            - headerView.getPaddingTop();
         }
 
         View appsContainer = mAllAppsContainerView.getAppsRecyclerViewContainer();

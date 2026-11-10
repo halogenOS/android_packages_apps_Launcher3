@@ -62,7 +62,7 @@ public class FloatingHeaderView extends LinearLayout implements
 
                 @Override
                 public void onScrolled(@NonNull RecyclerView rv, int dx, int dy) {
-                    if (rv != mCurrentRV) {
+                    if (rv != mCurrentRV || mFixed) {
                         return;
                     }
 
@@ -100,6 +100,10 @@ public class FloatingHeaderView extends LinearLayout implements
 
     protected boolean mTabsHidden;
     protected int mMaxTranslation;
+
+    // Whether the header stays above the lists, which start below it, instead of floating over
+    // them and scrolling away.
+    private boolean mFixed;
 
     // Whether the header has been scrolled off-screen.
     private boolean mHeaderCollapsed;
@@ -238,12 +242,13 @@ public class FloatingHeaderView extends LinearLayout implements
     }
 
     void setup(AllAppsRecyclerView mainRV, AllAppsRecyclerView workRV, SearchRecyclerView searchRV,
-            int activeRV, boolean tabsHidden) {
+            int activeRV, boolean tabsHidden, boolean fixed) {
         for (FloatingHeaderRow row : mAllRows) {
             row.setup(this, mAllRows, tabsHidden);
         }
 
         mTabsHidden = tabsHidden;
+        mFixed = fixed;
         maybeSetTabVisibility(VISIBLE);
         updateExpectedHeight();
         mMainRV = mainRV;
@@ -278,6 +283,9 @@ public class FloatingHeaderView extends LinearLayout implements
     private void updateExpectedHeight() {
         updateFloatingRowsHeight();
         mMaxTranslation = 0;
+        if (mFixed) {
+            return;
+        }
         boolean shouldAddSearchBarHeight = mSearchBarOffset > 0 && !Flags.floatingSearchBar();
         if (shouldAddSearchBarHeight) {
             mMaxTranslation += mSearchBarOffset;
@@ -292,14 +300,34 @@ public class FloatingHeaderView extends LinearLayout implements
         }
     }
 
+    /** Returns the space the lists keep free at their top for the header over them. */
     int getMaxTranslation() {
-        if (mMaxTranslation == 0 && (mTabsHidden || mFloatingRowsCollapsed)) {
+        if (mFixed) {
+            return 0;
+        } else if (mMaxTranslation == 0 && (mTabsHidden || mFloatingRowsCollapsed)) {
             return getResources().getDimensionPixelSize(R.dimen.all_apps_search_bar_bottom_padding);
         } else if (mMaxTranslation > 0 && mTabsHidden) {
             return mMaxTranslation + getPaddingTop();
         } else {
             return mMaxTranslation;
         }
+    }
+
+    /**
+     * Returns how far the top of the lists reaches up under the header. A fixed header has the
+     * lists below it.
+     */
+    int getListOverlap() {
+        if (mFixed) {
+            return 0;
+        }
+        int overlap = mFloatingRowsHeight;
+        if (!mTabsHidden) {
+            overlap += mTabsAdditionalPaddingBottom
+                    + getResources().getDimensionPixelOffset(R.dimen.all_apps_tabs_margin_top)
+                    - getPaddingTop();
+        }
+        return overlap;
     }
 
     private boolean canSnapAt(int currentScrollY) {
@@ -356,6 +384,9 @@ public class FloatingHeaderView extends LinearLayout implements
         mHeaderClip.top = clipTop;
         // clipping on a draw might cause additional redraw
         setClipBounds(mHeaderClip);
+        if (mFixed) {
+            return;
+        }
         if (mMainRV != null) {
             mMainRV.setClipBounds(mRVClip);
         }
@@ -423,10 +454,6 @@ public class FloatingHeaderView extends LinearLayout implements
     /** Gets the combined height of any floating rows (e.g. predicted apps, app divider). */
     int getFloatingRowsHeight() {
         return mFloatingRowsHeight;
-    }
-
-    int getTabsAdditionalPaddingBottom() {
-        return mTabsAdditionalPaddingBottom;
     }
 
     @Override

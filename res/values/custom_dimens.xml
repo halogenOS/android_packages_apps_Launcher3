@@ -13,4 +13,6 @@
     <!-- The app list rounds its top corners with the screen radius, but never below this. -->
     <dimen name="all_apps_list_min_corner_radius">28dp</dimen>
     <dimen name="all_apps_search_bar_corner_radius">13dp</dimen>
+    <!-- Space inside the top of each app list, above its first row. -->
+    <dimen name="all_apps_list_top_padding">16dp</dimen>
 </resources>
