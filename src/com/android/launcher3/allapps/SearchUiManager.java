@@ -67,6 +67,9 @@ public interface SearchUiManager {
      */
     default void setBackgroundVisibility(boolean visible, float maxAlpha) {}
 
+    /** Applies the looks of the drawer, which change when blur turns on or off. */
+    default void setSurfaces(AllAppsSurfaces surfaces) {}
+
     /**
      * Returns whether a visible background is set on EditText
      */

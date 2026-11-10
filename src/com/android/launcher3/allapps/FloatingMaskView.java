@@ -72,7 +72,7 @@ public class FloatingMaskView extends ConstraintLayout {
     }
 
     private void updateColors() {
-        int color = mActivityContext.getAppsView().getListBackgroundColor();
+        int color = mActivityContext.getAppsView().getSurfaces().getListColor();
         mBottomBox.setBackgroundColor(color);
         mLeftCorner.setBackgroundTintList(ColorStateList.valueOf(color));
         mRightCorner.setBackgroundTintList(ColorStateList.valueOf(color));

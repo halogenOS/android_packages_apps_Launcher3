@@ -196,9 +196,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private float mScreenCornerRadius;
     private ScrimView mScrimView;
     private int mHeaderColor;
-    private int mBottomSheetBackgroundColorBlurFallback;
-    private final int mListBackgroundColorOverBlur;
-    private final int mListBackgroundColorBlurFallback;
+    private AllAppsSurfaces mSurfaces;
     private int mTabsProtectionAlpha;
     @Nullable private AllAppsTransitionController mAllAppsTransitionController;
 
@@ -237,8 +235,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 R.dimen.all_apps_sheet_pulled_corner_radius);
         mBottomSheetEdge = new AllAppsSheetEdge(context);
         mListMinCornerRadius = getResources().getDimension(R.dimen.all_apps_list_min_corner_radius);
-        mListBackgroundColorOverBlur = context.getColor(R.color.all_apps_surface_over_blur);
-        mListBackgroundColorBlurFallback = context.getColor(R.color.materialColorSurfaceDim);
+        mSurfaces = resolveSurfaces();
 
         AllAppsStore.OnUpdateListener onAppsUpdated = this::onAppsUpdated;
         mAllAppsStore.addUpdateListener(onAppsUpdated);
@@ -324,9 +321,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 /* Filter out A-Z apps */ itemInfo -> false);
         rebindAdapters(true /* force */);
 
-        mBottomSheetBackgroundColorBlurFallback =
-                getContext().getColor(R.color.materialColorSurface);
-
         mSearchUiManager.initializeSearch(this);
         if (useModelRepositoryBinding()) {
             ViewEx.registerLifecycleTask(this,
@@ -338,9 +332,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     private Unit onBackgroundBlurChanged() {
+        mSurfaces = resolveSurfaces();
         forAllRecyclerViews(this::applyListBackground);
+        mSearchUiManager.setSurfaces(mSurfaces);
         invalidateHeader();
         return Unit.INSTANCE;
+    }
+
+    private AllAppsSurfaces resolveSurfaces() {
+        return AllAppsSurfaces.resolve(getContext(),
+                AllAppsSurfaces.Backdrop.of(isBackgroundBlurEnabled()));
     }
 
     @Override
@@ -851,16 +852,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     }
 
     int getBackgroundColor() {
-        return isBackgroundBlurEnabled()
-                ? Color.TRANSPARENT
-                : mBottomSheetBackgroundColorBlurFallback;
+        return mSurfaces.getSheetColor();
     }
 
-    /** Colour of the rounded surface behind the app lists. */
-    int getListBackgroundColor() {
-        return isBackgroundBlurEnabled()
-                ? mListBackgroundColorOverBlur
-                : mListBackgroundColorBlurFallback;
+    AllAppsSurfaces getSurfaces() {
+        return mSurfaces;
     }
 
     /**
@@ -869,7 +865,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private void applyListBackground(AllAppsRecyclerView list) {
         float radius = Math.max(mListMinCornerRadius, mScreenCornerRadius);
         GradientDrawable background = new GradientDrawable();
-        background.setColor(getListBackgroundColor());
+        background.setColor(mSurfaces.getListColor());
         background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
         list.setBackground(background);
         list.setClipToOutline(true);

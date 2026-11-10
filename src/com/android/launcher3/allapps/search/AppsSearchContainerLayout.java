@@ -31,18 +31,14 @@ import android.view.View;
 
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.ExtendedEditText;
-import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.allapps.ActivityAllAppsContainerView;
 import com.android.launcher3.allapps.AllAppsStore;
+import com.android.launcher3.allapps.AllAppsSurfaces;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.allapps.SearchUiManager;
 import com.android.launcher3.search.SearchCallback;
-import com.android.launcher3.util.ViewEx;
-import com.android.launcher3.util.WindowBlurState;
 import com.android.launcher3.views.ActivityContext;
-
-import kotlin.Unit;
 
 import java.util.ArrayList;
 
@@ -75,15 +71,11 @@ public class AppsSearchContainerLayout extends ExtendedEditText
 
         mSearchQueryBuilder = new SpannableStringBuilder();
         Selection.setSelection(mSearchQueryBuilder, 0);
-        ViewEx.registerLifecycleTask(this, () -> WindowBlurState.getInstance(context)
-                .forEach(mLauncher.getUiExecutor(), blurs -> updateBackground()));
     }
 
-    private Unit updateBackground() {
-        setBackgroundResource(mLauncher.isAllAppsBackgroundBlurEnabled()
-                ? R.drawable.bg_all_apps_searchbox_over_blur
-                : R.drawable.bg_all_apps_searchbox);
-        return Unit.INSTANCE;
+    @Override
+    public void setSurfaces(AllAppsSurfaces surfaces) {
+        setBackgroundResource(surfaces.getSearchBarBackground());
     }
 
     @Override
