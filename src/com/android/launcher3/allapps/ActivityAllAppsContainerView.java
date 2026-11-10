@@ -51,6 +51,7 @@ import android.util.SparseArray;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
+import android.view.RoundedCorner;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
@@ -179,7 +180,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private View mBottomSheetHandleArea;
     private boolean mHasWorkApps;
     private boolean mHasPrivateApps;
-    private float[] mBottomSheetCornerRadii;
+    private final float[] mBottomSheetCornerRadii = new float[8];
+    private final float mBottomSheetPulledCornerRadius;
+    // 0 while the sheet is open, 1 when it is pulled down to closed.
+    private float mSheetPullProgress;
+    private final AllAppsSheetEdge mBottomSheetEdge;
+    private float mScreenCornerRadius;
     private ScrimView mScrimView;
     private int mHeaderColor;
     private int mBottomSheetBackgroundColorBlurFallback;
@@ -217,6 +223,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAH = Arrays.asList(null, null, null);
         mNavBarScrimPaint = new Paint();
         mNavBarScrimPaint.setColor(Themes.getNavBarScrimColor(mActivityContext));
+        mBottomSheetPulledCornerRadius = getResources().getDimension(
+                R.dimen.all_apps_sheet_pulled_corner_radius);
+        mBottomSheetEdge = new AllAppsSheetEdge(context);
 
         AllAppsStore.OnUpdateListener onAppsUpdated = this::onAppsUpdated;
         mAllAppsStore.addUpdateListener(onAppsUpdated);
@@ -300,17 +309,6 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAH.get(SEARCH).setup(mSearchRecyclerView,
                 /* Filter out A-Z apps */ itemInfo -> false);
         rebindAdapters(true /* force */);
-        float cornerRadius = Themes.getDialogCornerRadius(getContext());
-        mBottomSheetCornerRadii = new float[]{
-                cornerRadius,
-                cornerRadius, // Top left radius in px
-                cornerRadius,
-                cornerRadius, // Top right radius in px
-                0,
-                0, // Bottom right
-                0,
-                0 // Bottom left
-        };
 
         mBottomSheetBackgroundColorBlurFallback =
                 getContext().getColor(R.color.materialColorSurface);
@@ -1221,6 +1219,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     @Override
     public WindowInsets dispatchApplyWindowInsets(WindowInsets insets) {
         mNavBarScrimHeight = computeNavBarScrimHeight(insets);
+        RoundedCorner screenCorner = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
+        mScreenCornerRadius = screenCorner == null ? 0 : screenCorner.getRadius();
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
         return super.dispatchApplyWindowInsets(insets);
     }
@@ -1424,6 +1424,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAllAppsTransitionController.setAllAppsSearchBackAnimationListener(listener);
     }
 
+    /** Sets how far the sheet is pulled down, from 0 when open to 1 when closed. */
+    public void setSheetPullProgress(float progress) {
+        mSheetPullProgress = progress;
+    }
+
     public void setScrimView(ScrimView scrimView) {
         mScrimView = scrimView;
     }
@@ -1445,6 +1450,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         final float leftWithScale = left + horizontalScaleOffset;
         final float rightWithScale = right - horizontalScaleOffset;
         final float bottomWithOffset = panel.getBottom() + bottomOffsetPx;
+        Arrays.fill(mBottomSheetCornerRadii, 0, 4, Utilities.mapRange(mSheetPullProgress,
+                mScreenCornerRadius,
+                Math.max(mScreenCornerRadius, mBottomSheetPulledCornerRadius)));
         // Draw full background panel if presenting on a sheet.
         int backgroundColor = getBackgroundColor();
         float backgroundAlpha = Color.alpha(backgroundColor) / 255.0f;
@@ -1459,6 +1467,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mTmpPath.reset();
         mTmpPath.addRoundRect(mTmpRectF, mBottomSheetCornerRadii, Direction.CW);
         canvas.drawPath(mTmpPath, mHeaderPaint);
+        mBottomSheetEdge.draw(canvas, mTmpRectF, mBottomSheetCornerRadii);
 
         // TODO (b/414671116): Apply header protection whenever search bar is focused.
         // applyHeaderProtection(canvas, scale, backgroundAlpha, topNoScale, topWithScale,

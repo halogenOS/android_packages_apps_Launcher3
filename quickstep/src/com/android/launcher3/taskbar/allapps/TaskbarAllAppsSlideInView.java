@@ -248,6 +248,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     protected void setTranslationShift(float shift) {
         super.setTranslationShift(shift);
         mBlurRadius = (int) (mMaxBlurRadius * (1 - shift));
+        mAppsView.setSheetPullProgress(shift);
         setScrimAlpha(1 - shift);
     }
 
