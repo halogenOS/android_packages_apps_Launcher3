@@ -35,6 +35,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -48,6 +49,7 @@ import android.os.Process;
 import android.util.AttributeSet;
 import android.util.Log;
 import android.util.SparseArray;
+import android.view.DisplayCutout;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
@@ -59,6 +61,7 @@ import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.RelativeLayout;
 
+import androidx.annotation.IdRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.Px;
@@ -178,6 +181,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private SearchRecyclerView mSearchRecyclerView;
     protected SearchAdapterProvider<?> mMainAdapterProvider;
     private View mBottomSheetHandleArea;
+    private View mBottomSheetHandle;
+    @Nullable private AllAppsSheetSpacing mSheetSpacing;
     private boolean mHasWorkApps;
     private boolean mHasPrivateApps;
     private final float[] mBottomSheetCornerRadii = new float[8];
@@ -279,6 +284,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mAdditionalHeaderRows.addAll(getAdditionalHeaderRows());
         mBottomSheetBackground = findViewById(R.id.bottom_sheet_background);
         mBottomSheetHandleArea = findViewById(R.id.bottom_sheet_handle_area);
+        mBottomSheetHandle = findViewById(R.id.bottom_sheet_handle);
         mSearchRecyclerView = findViewById(R.id.search_results_list_view);
         mFastScroller = findViewById(R.id.fast_scroller);
         mFastScroller.setPopupView(findViewById(R.id.fast_scroller_popup));
@@ -729,9 +735,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             alignParentTop(rvContainer, showTabs);
             alignParentTop(getSearchRecyclerView(), /* tabs= */ false);
         } else {
-            layoutBelowSearchContainer(rvContainer, showTabs);
-            layoutBelowSearchContainer(getSearchRecyclerView(), /* tabs= */ false);
+            layoutBelow(rvContainer, R.id.all_apps_header);
+            layoutBelow(getSearchRecyclerView(), R.id.all_apps_header);
         }
+        applySheetSpacing();
 
         updateSearchResultsVisibility();
     }
@@ -762,7 +769,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (isSearchBarFloating()) {
             alignParentTop(mHeader, false /* includeTabsMargin */);
         } else {
-            layoutBelowSearchContainer(mHeader, false /* includeTabsMargin */);
+            layoutBelow(mHeader, R.id.search_container_all_apps);
         }
     }
 
@@ -892,21 +899,46 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 + dp.getAllAppsIconStartMargin(mActivityContext);
     }
 
-    private void layoutBelowSearchContainer(View v, boolean includeTabsMargin) {
+    /** Sets the top margins of the parts at the top of the sheet once the insets are known. */
+    private void applySheetSpacing() {
+        if (mSheetSpacing == null) {
+            return;
+        }
+        ((MarginLayoutParams) mBottomSheetHandle.getLayoutParams()).topMargin =
+                mSheetSpacing.getHandleTopMargin();
+        mBottomSheetHandleArea.getLayoutParams().height = mSheetSpacing.getSearchBarTopMargin();
+        if (!isSearchBarFloating()) {
+            ((MarginLayoutParams) mSearchContainer.getLayoutParams()).topMargin =
+                    mSheetSpacing.getSearchBarTopMargin();
+            ((MarginLayoutParams) mHeader.getTabLayout().getLayoutParams()).topMargin =
+                    mSheetSpacing.getTabsTopMargin();
+            ((MarginLayoutParams) getAppsRecyclerViewContainer().getLayoutParams()).topMargin =
+                    mSheetSpacing.getListTopMargin();
+            ((MarginLayoutParams) mSearchRecyclerView.getLayoutParams()).topMargin =
+                    mSheetSpacing.getListTopMargin();
+        }
+        requestLayout();
+    }
+
+    /**
+     * The drag handle in window coordinates, with its top at the top of the sheet. The handle is
+     * centred between the side insets, where {@link #setInsets} puts the sheet on phones.
+     */
+    private Rect getBottomSheetHandleBounds(WindowInsets insets) {
+        Insets sides = insets.getInsets(
+                WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+        int windowWidth = mActivityContext.getDeviceProfile().getDeviceProperties().getWidthPx();
+        ViewGroup.LayoutParams handleParams = mBottomSheetHandle.getLayoutParams();
+        int left = (sides.left + windowWidth - sides.right - handleParams.width) / 2;
+        return new Rect(left, 0, left + handleParams.width, handleParams.height);
+    }
+
+    private void layoutBelow(View v, @IdRes int anchor) {
         if (!(v.getLayoutParams() instanceof RelativeLayout.LayoutParams)) {
             return;
         }
 
-        RelativeLayout.LayoutParams layoutParams = (LayoutParams) v.getLayoutParams();
-        layoutParams.addRule(RelativeLayout.ALIGN_TOP, R.id.search_container_all_apps);
-
-        int topMargin = getContext().getResources().getDimensionPixelSize(
-                R.dimen.all_apps_header_top_margin);
-        if (includeTabsMargin) {
-            topMargin += getContext().getResources().getDimensionPixelSize(
-                    R.dimen.all_apps_header_pill_height);
-        }
-        layoutParams.topMargin = topMargin;
+        ((RelativeLayout.LayoutParams) v.getLayoutParams()).addRule(RelativeLayout.BELOW, anchor);
     }
 
     private void alignParentTop(View v, boolean includeTabsMargin) {
@@ -930,7 +962,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
         RelativeLayout.LayoutParams layoutParams = (LayoutParams) v.getLayoutParams();
         layoutParams.removeRule(RelativeLayout.ABOVE);
-        layoutParams.removeRule(RelativeLayout.ALIGN_TOP);
+        layoutParams.removeRule(RelativeLayout.BELOW);
         layoutParams.removeRule(RelativeLayout.ALIGN_PARENT_TOP);
     }
 
@@ -1219,6 +1251,16 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     @Override
     public WindowInsets dispatchApplyWindowInsets(WindowInsets insets) {
         mNavBarScrimHeight = computeNavBarScrimHeight(insets);
+        mSheetSpacing = AllAppsSheetSpacing.compute(
+                getResources(),
+                isSheetFromScreenTop(),
+                insets.getInsets(WindowInsets.Type.statusBars()),
+                Optional.ofNullable(insets.getDisplayCutout())
+                        .map(DisplayCutout::getBoundingRectTop)
+                        .filter(cutoutTop -> !cutoutTop.isEmpty())
+                        .orElse(null),
+                getBottomSheetHandleBounds(insets));
+        applySheetSpacing();
         RoundedCorner screenCorner = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
         mScreenCornerRadius = screenCorner == null ? 0 : screenCorner.getRadius();
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
