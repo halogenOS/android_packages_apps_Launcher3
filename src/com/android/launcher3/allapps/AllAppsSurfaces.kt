@@ -9,7 +9,13 @@ import android.content.Context
 import android.graphics.Color
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
+import androidx.core.graphics.ColorUtils
 import com.android.launcher3.R
+import com.android.launcher3.util.SystemUiController.FLAG_DARK_NAV
+import com.android.launcher3.util.SystemUiController.FLAG_DARK_STATUS
+import com.android.launcher3.util.SystemUiController.FLAG_LIGHT_NAV
+import com.android.launcher3.util.SystemUiController.FLAG_LIGHT_STATUS
+import com.android.launcher3.util.SystemUiController.SystemUiControllerFlags
 import com.android.launcher3.util.Themes
 
 /** Colours of the parts of the all apps drawer on one [Backdrop]. */
@@ -19,6 +25,23 @@ data class AllAppsSurfaces(
     @DrawableRes val searchBarBackground: Int,
     @ColorInt val scrimColor: Int,
 ) {
+
+    /** Status bar icons over the sheet, or none where the sheet lets the backdrop show. */
+    @get:SystemUiControllerFlags
+    val statusBarIconFlags
+        get() = iconFlagsOverSheet(FLAG_LIGHT_STATUS, FLAG_DARK_STATUS)
+
+    /** Navigation bar icons over the sheet, or none where the sheet lets the backdrop show. */
+    @get:SystemUiControllerFlags
+    val navBarIconFlags
+        get() = iconFlagsOverSheet(FLAG_LIGHT_NAV, FLAG_DARK_NAV)
+
+    private fun iconFlagsOverSheet(lightFlag: Int, darkFlag: Int) =
+        when {
+            Color.alpha(sheetColor) < OPAQUE_ALPHA -> 0
+            ColorUtils.calculateLuminance(sheetColor) < MIDDLE_LUMINANCE -> darkFlag
+            else -> lightFlag
+        }
 
     /** What the drawer is drawn over. */
     enum class Backdrop {
@@ -33,6 +56,11 @@ data class AllAppsSurfaces(
     }
 
     companion object {
+        private const val OPAQUE_ALPHA = 0xFF
+
+        /** The luminance at which ScrimView switches the bar icons as well. */
+        private const val MIDDLE_LUMINANCE = 0.5
+
         @JvmStatic
         fun resolve(context: Context, backdrop: Backdrop) =
             when (backdrop) {

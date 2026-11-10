@@ -180,10 +180,12 @@ public class AllAppsTransitionController
         mLauncher.getAppsView().setSheetPullProgress(progress);
         mLauncher.onAllAppsTransition(1 - progress);
 
-        boolean hasScrim = progress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD
-                && mLauncher.getAppsView().getNavBarScrimHeight() > 0;
-        mLauncher.getSystemUiController().updateUiState(
-                UI_STATE_ALL_APPS, hasScrim ? mNavScrimFlag : 0);
+        boolean coversBars = progress < NAV_BAR_COLOR_FORCE_UPDATE_THRESHOLD;
+        AllAppsSurfaces surfaces = mLauncher.getAppsView().getSurfaces();
+        int navFlags = mLauncher.getAppsView().getNavBarScrimHeight() > 0
+                ? mNavScrimFlag : surfaces.getNavBarIconFlags();
+        mLauncher.getSystemUiController().updateUiState(UI_STATE_ALL_APPS,
+                coversBars ? surfaces.getStatusBarIconFlags() | navFlags : 0);
     }
 
     public float getProgress() {
