@@ -207,8 +207,6 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         mActivityContext.addOnDeviceProfileChangeListener(this);
-        mAppsView.getAppsRecyclerViewContainer().setOutlineProvider(mViewOutlineProvider);
-        mAppsView.getAppsRecyclerViewContainer().setClipToOutline(true);
         OnBackInvokedDispatcher dispatcher = findOnBackInvokedDispatcher();
         if (dispatcher != null) {
             dispatcher.registerOnBackInvokedCallback(
@@ -222,8 +220,6 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         mActivityContext.removeOnDeviceProfileChangeListener(this);
-        mAppsView.getAppsRecyclerViewContainer().setOutlineProvider(null);
-        mAppsView.getAppsRecyclerViewContainer().setClipToOutline(false);
         OnBackInvokedDispatcher dispatcher = findOnBackInvokedDispatcher();
         if (dispatcher != null) {
             dispatcher.unregisterOnBackInvokedCallback(this);

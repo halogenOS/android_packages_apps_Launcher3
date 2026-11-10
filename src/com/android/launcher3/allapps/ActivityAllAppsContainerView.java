@@ -43,6 +43,7 @@ import android.graphics.Path.Direction;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.os.Process;
@@ -95,6 +96,7 @@ import com.android.launcher3.util.ItemInfoMatcher;
 import com.android.launcher3.util.Preconditions;
 import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.ViewEx;
+import com.android.launcher3.util.WindowBlurState;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.RecyclerViewFastScroller;
@@ -190,10 +192,13 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     // 0 while the sheet is open, 1 when it is pulled down to closed.
     private float mSheetPullProgress;
     private final AllAppsSheetEdge mBottomSheetEdge;
+    private final float mListMinCornerRadius;
     private float mScreenCornerRadius;
     private ScrimView mScrimView;
     private int mHeaderColor;
     private int mBottomSheetBackgroundColorBlurFallback;
+    private final int mListBackgroundColorOverBlur;
+    private final int mListBackgroundColorBlurFallback;
     private int mTabsProtectionAlpha;
     @Nullable private AllAppsTransitionController mAllAppsTransitionController;
 
@@ -231,6 +236,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mBottomSheetPulledCornerRadius = getResources().getDimension(
                 R.dimen.all_apps_sheet_pulled_corner_radius);
         mBottomSheetEdge = new AllAppsSheetEdge(context);
+        mListMinCornerRadius = getResources().getDimension(R.dimen.all_apps_list_min_corner_radius);
+        mListBackgroundColorOverBlur = context.getColor(R.color.all_apps_surface_over_blur);
+        mListBackgroundColorBlurFallback = context.getColor(R.color.materialColorSurfaceDim);
 
         AllAppsStore.OnUpdateListener onAppsUpdated = this::onAppsUpdated;
         mAllAppsStore.addUpdateListener(onAppsUpdated);
@@ -325,6 +333,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     () -> StringCacheRepository.getStringCache(getContext())
                             .forEach(mActivityContext.getUiExecutor(), c -> updateWorkUI()));
         }
+        ViewEx.registerLifecycleTask(this, () -> WindowBlurState.getInstance(getContext())
+                .forEach(mActivityContext.getUiExecutor(), blurs -> onBackgroundBlurChanged()));
+    }
+
+    private Unit onBackgroundBlurChanged() {
+        forAllRecyclerViews(this::applyListBackground);
+        invalidateHeader();
+        return Unit.INSTANCE;
     }
 
     @Override
@@ -834,6 +850,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 : mBottomSheetBackgroundColorBlurFallback;
     }
 
+    /** Colour of the rounded surface behind the app lists. */
+    int getListBackgroundColor() {
+        return isBackgroundBlurEnabled()
+                ? mListBackgroundColorOverBlur
+                : mListBackgroundColorBlurFallback;
+    }
+
+    /**
+     * Gives the list a surface with top corners rounded like the screen, and clips the list to it.
+     */
+    private void applyListBackground(AllAppsRecyclerView list) {
+        float radius = Math.max(mListMinCornerRadius, mScreenCornerRadius);
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(getListBackgroundColor());
+        background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
+        list.setBackground(background);
+        list.setClipToOutline(true);
+    }
+
     boolean isBackgroundBlurEnabled() {
         return mActivityContext.isAllAppsBackgroundBlurEnabled();
     }
@@ -1263,6 +1298,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         applySheetSpacing();
         RoundedCorner screenCorner = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
         mScreenCornerRadius = screenCorner == null ? 0 : screenCorner.getRadius();
+        forAllRecyclerViews(this::applyListBackground);
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
         return super.dispatchApplyWindowInsets(insets);
     }
@@ -1672,6 +1708,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mRecyclerView.addItemDecoration(focusedItemDecorator);
             mOnFocusChangeListener = focusedItemDecorator.getFocusListener();
             mAdapter.setIconFocusListener(mOnFocusChangeListener);
+            applyListBackground(mRecyclerView);
             applyPadding();
         }
 
