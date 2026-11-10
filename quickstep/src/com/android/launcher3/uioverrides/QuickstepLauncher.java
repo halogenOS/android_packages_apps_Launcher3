@@ -305,6 +305,8 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     private final OverviewChangeListener mOverviewChangeListener = this::onOverviewTargetChanged;
 
+    private SystemBarIconsOverWallpaper mSystemBarIcons;
+
     private BubbleFeatureConfig mBubbleFeatureConfig;
 
     private void setupBlurState() {
@@ -323,6 +325,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             getTheme().applyStyle(blurEnabled ? R.style.FolderBlurStyle
                     : R.style.FolderBlurFallbackStyle, true);
         }
+    }
+
+    @Override
+    protected void setUpBaseWindowSystemBarIcons() {
+        mSystemBarIcons = new SystemBarIconsOverWallpaper(this);
     }
 
     @Override
@@ -639,6 +646,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void onDestroy() {
+        mSystemBarIcons.close();
         if (mAppTransitionManager != null) {
             mAppTransitionManager.onActivityDestroyed();
         }
