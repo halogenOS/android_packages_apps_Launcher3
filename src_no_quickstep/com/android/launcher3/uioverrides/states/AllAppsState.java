@@ -24,7 +24,6 @@ import com.android.launcher3.Launcher;
 import com.android.launcher3.LauncherState;
 import com.android.launcher3.LauncherUiState;
 import com.android.launcher3.R;
-import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ScrimColors;
 
@@ -109,7 +108,7 @@ public class AllAppsState extends LauncherState {
                 /* backgroundColor */
                 launcher.getDeviceProfile().getDeviceProperties().isLargeScreen()
                         ? launcher.getResources().getColor(R.color.widgets_picker_scrim)
-                        : Themes.getAttrColor(launcher, R.attr.allAppsScrimColor),
+                        : launcher.getAllAppsScrimColor(),
                 /* foregroundColor */ Color.TRANSPARENT);
     }
 }

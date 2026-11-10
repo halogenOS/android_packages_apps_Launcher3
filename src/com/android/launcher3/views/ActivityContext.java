@@ -35,6 +35,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.pm.LauncherApps;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -97,6 +98,7 @@ import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.SafeCloseable;
 import com.android.launcher3.util.SplitConfigurationOptions;
 import com.android.launcher3.util.SystemUiController;
+import com.android.launcher3.util.Themes;
 import com.android.launcher3.util.ViewCache;
 import com.android.launcher3.util.WeakCleanupSet;
 import com.android.launcher3.util.WindowBlurState;
@@ -254,6 +256,13 @@ public interface ActivityContext extends SavedStateRegistryOwner {
     default boolean isAllAppsBackgroundBlurEnabled() {
         return !shouldReduceWorkspaceBlurUsage(asContext()) && WindowBlurState.getInstance(
                 asContext()).getValue();
+    }
+
+    /** Returns the scrim behind all apps, none over blur so that the blur shows through. */
+    default int getAllAppsScrimColor() {
+        return isAllAppsBackgroundBlurEnabled()
+                ? Color.TRANSPARENT
+                : Themes.getAttrColor(asContext(), R.attr.allAppsScrimColor);
     }
 
     DeviceProfile getDeviceProfile();

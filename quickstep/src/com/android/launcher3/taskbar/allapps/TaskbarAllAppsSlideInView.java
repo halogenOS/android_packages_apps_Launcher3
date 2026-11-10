@@ -47,7 +47,6 @@ import com.android.launcher3.anim.PendingAnimation;
 import com.android.launcher3.taskbar.TaskbarUiState;
 import com.android.launcher3.taskbar.allapps.TaskbarAllAppsViewController.TaskbarAllAppsCallbacks;
 import com.android.launcher3.taskbar.overlay.TaskbarOverlayContext;
-import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.AbstractSlideInView;
 
 import java.util.function.Consumer;
@@ -264,7 +263,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
     @Override
     protected int getScrimColor(Context context) {
-        return Themes.getAttrColor(context, R.attr.allAppsScrimColor);
+        return mActivityContext.getAllAppsScrimColor();
     }
 
     @Override
