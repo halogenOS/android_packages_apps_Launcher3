@@ -1193,11 +1193,20 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         setLayoutParams(mlp);
 
         if (!grid.isVerticalBarLayout() || FeatureFlags.enableResponsiveWorkspace()) {
-            int topPadding = grid.getAllAppsProfile().getPadding().top;
+            int topPadding = grid.getAllAppsProfile().getPadding().top
+                    - (isSheetFromScreenTop() ? insets.top : 0);
             setPadding(grid.getAllAppsProfile().getLeftRightMargin(), topPadding,
                     grid.getAllAppsProfile().getLeftRightMargin(), 0);
         }
         InsettableFrameLayout.dispatchInsets(this, insets);
+    }
+
+    /**
+     * On phones the sheet starts at the top edge of the screen and the status bar is inside it.
+     * Large screens show it as a bottom sheet below the status bar.
+     */
+    private boolean isSheetFromScreenTop() {
+        return mActivityContext.getDeviceProfile().getDeviceProperties().isPhone();
     }
 
     /**
