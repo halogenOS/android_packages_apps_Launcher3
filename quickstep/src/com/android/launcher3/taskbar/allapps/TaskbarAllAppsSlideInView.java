@@ -198,6 +198,7 @@ public class TaskbarAllAppsSlideInView extends AbstractSlideInView<TaskbarOverla
 
         // Setup header protection for search bar, if enabled.
         mAppsView.setOnInvalidateHeaderListener(this::invalidate);
+        mAppsView.setPredictiveBackBottomOffset(this::getBottomOffsetPx);
 
         DeviceProfile dp = mActivityContext.getDeviceProfile();
         setShiftRange(dp.getAllAppsProfile().getShiftRange());

@@ -43,7 +43,6 @@ import android.graphics.Path.Direction;
 import android.graphics.Point;
 import android.graphics.Rect;
 import android.graphics.RectF;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Parcelable;
 import android.os.Process;
@@ -111,6 +110,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -192,8 +192,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     // 0 while the sheet is open, 1 when it is pulled down to closed.
     private float mSheetPullProgress;
     private final AllAppsSheetEdge mBottomSheetEdge;
-    private final float mListMinCornerRadius;
+    private final AllAppsListOutline mListOutline;
     private float mScreenCornerRadius;
+    private IntSupplier mPredictiveBackBottomOffset =
+            () -> (int) (getMeasuredHeight() * PREDICTIVE_BACK_MIN_SCALE);
     private ScrimView mScrimView;
     private int mHeaderColor;
     private AllAppsSurfaces mSurfaces;
@@ -234,7 +236,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         mBottomSheetPulledCornerRadius = getResources().getDimension(
                 R.dimen.all_apps_sheet_pulled_corner_radius);
         mBottomSheetEdge = new AllAppsSheetEdge(context);
-        mListMinCornerRadius = getResources().getDimension(R.dimen.all_apps_list_min_corner_radius);
+        mListOutline = new AllAppsListOutline(
+                getResources().getDimension(R.dimen.all_apps_list_min_corner_radius),
+                () -> mPredictiveBackBottomOffset.getAsInt());
         mSurfaces = resolveSurfaces();
 
         AllAppsStore.OnUpdateListener onAppsUpdated = this::onAppsUpdated;
@@ -333,7 +337,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
 
     private Unit onBackgroundBlurChanged() {
         mSurfaces = resolveSurfaces();
-        forAllRecyclerViews(this::applyListBackground);
+        forAllRecyclerViews(this::applyListColor);
         mSearchUiManager.setSurfaces(mSurfaces);
         invalidateHeader();
         return Unit.INSTANCE;
@@ -728,9 +732,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mViewPager.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View view, Outline outline) {
-                    @Px final int bottomOffsetPx =
-                            (int) (ActivityAllAppsContainerView.this.getMeasuredHeight()
-                                    * PREDICTIVE_BACK_MIN_SCALE);
+                    @Px final int bottomOffsetPx = mPredictiveBackBottomOffset.getAsInt();
                     outline.setRect(
                             0,
                             0,
@@ -859,16 +861,18 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return mSurfaces;
     }
 
+    private void applyListColor(AllAppsRecyclerView list) {
+        list.setBackgroundColor(mSurfaces.getListColor());
+    }
+
     /**
-     * Gives the list a surface with top corners rounded like the screen, and clips the list to it.
+     * Sets how far the lists and their container reach below their bottom edge, into the space
+     * that predictive back reveals.
      */
-    private void applyListBackground(AllAppsRecyclerView list) {
-        float radius = Math.max(mListMinCornerRadius, mScreenCornerRadius);
-        GradientDrawable background = new GradientDrawable();
-        background.setColor(mSurfaces.getListColor());
-        background.setCornerRadii(new float[]{radius, radius, radius, radius, 0, 0, 0, 0});
-        list.setBackground(background);
-        list.setClipToOutline(true);
+    public void setPredictiveBackBottomOffset(IntSupplier bottomOffset) {
+        mPredictiveBackBottomOffset = bottomOffset;
+        getAppsRecyclerViewContainer().invalidateOutline();
+        forAllRecyclerViews(View::invalidateOutline);
     }
 
     boolean isBackgroundBlurEnabled() {
@@ -1300,7 +1304,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         applySheetSpacing();
         RoundedCorner screenCorner = insets.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT);
         mScreenCornerRadius = screenCorner == null ? 0 : screenCorner.getRadius();
-        forAllRecyclerViews(this::applyListBackground);
+        mListOutline.setSheetCornerRadius(mScreenCornerRadius);
+        forAllRecyclerViews(View::invalidateOutline);
         applyAdapterSideAndBottomPaddings(mActivityContext.getDeviceProfile());
         return super.dispatchApplyWindowInsets(insets);
     }
@@ -1710,7 +1715,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mRecyclerView.addItemDecoration(focusedItemDecorator);
             mOnFocusChangeListener = focusedItemDecorator.getFocusListener();
             mAdapter.setIconFocusListener(mOnFocusChangeListener);
-            applyListBackground(mRecyclerView);
+            mRecyclerView.setOutlineProvider(mListOutline);
+            mRecyclerView.setClipToOutline(true);
+            applyListColor(mRecyclerView);
             applyPadding();
         }
 
