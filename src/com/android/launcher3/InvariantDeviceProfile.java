@@ -64,6 +64,7 @@ import com.android.launcher3.display.LauncherDisplayInfo;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.model.DeviceGridState;
+import com.android.launcher3.qsb.OSEManager;
 import com.android.launcher3.testing.shared.ResourceUtils;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.DaggerSingletonTracker;
@@ -127,6 +128,7 @@ public class InvariantDeviceProfile {
     private final WindowManagerProxy mWMProxy;
     private final LauncherPrefs mPrefs;
     private final ThemeManager mThemeManager;
+    private final OSEManager mOseManager;
 
     /**
      * Number of icons per row and column in the workspace.
@@ -223,6 +225,8 @@ public class InvariantDeviceProfile {
 
     private String mLocale = "";
     public boolean enableTwoLinesInAllApps = false;
+    /** Whether the current grid reserves room for the search bar of the hotseat. */
+    public boolean hasSearchEngine = false;
 
     // If non-negative, the workspace row with which top of the all apps container is to be aligned
     // with.
@@ -258,6 +262,7 @@ public class InvariantDeviceProfile {
             DisplayController dc,
             WindowManagerProxy wmProxy,
             ThemeManager themeManager,
+            OSEManager oseManager,
             DaggerSingletonTracker lifeCycle,
             TaskbarModeUtil taskbarModeUtil,
             @Ui final LooperExecutor mainExecutor) {
@@ -266,6 +271,7 @@ public class InvariantDeviceProfile {
         this.taskbarModeUtil = taskbarModeUtil;
         mPrefs = prefs;
         mThemeManager = themeManager;
+        mOseManager = oseManager;
         mMainExecutor = mainExecutor;
 
         String gridName = prefs.get(GRID_NAME);
@@ -282,6 +288,13 @@ public class InvariantDeviceProfile {
                 return null;
             }));
         }
+
+        lifeCycle.addCloseable(oseManager.getOseInfo().forEach(MAIN_EXECUTOR, (info) -> {
+            if (hasSearchEngine != info.getHasSearchEngine()) {
+                onConfigChanged();
+            }
+            return null;
+        }));
 
         LauncherPrefChangeListener prefListener = key -> {
             if (FIXED_LANDSCAPE_MODE.getSharedPrefKey().equals(key)
@@ -374,6 +387,7 @@ public class InvariantDeviceProfile {
         enableTwoLinesInAllApps = Flags.enableTwolineToggle()
                 && Utilities.isEnglishLanguage(context)
                 && mPrefs.get(ENABLE_TWOLINE_ALLAPPS_TOGGLE);
+        hasSearchEngine = mOseManager.getOseInfo().getValue().getHasSearchEngine();
         mLocale = context.getResources().getConfiguration().locale.toString();
 
         DisplayMetrics metrics = context.getResources().getDisplayMetrics();

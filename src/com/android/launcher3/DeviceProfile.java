@@ -271,8 +271,6 @@ public class DeviceProfile {
                     responsiveAspectRatio, mDeviceProperties.getHeightPx());
         }
 
-        int qsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height);
-
         HotseatProfileInitialValues hotseatProfileInitialValues =
                 HotseatProfileInitialValues.Factory.createHotseatProfileInitialValues(
                         /*deviceProperties*/ getDeviceProperties(),
@@ -286,8 +284,7 @@ public class DeviceProfile {
                         /*workspacePageIndicatorHeight*/res.getDimensionPixelSize(
                                 R.dimen.workspace_page_indicator_height
                         ),
-                        /*responsiveWorkspaceCellSpec*/ mResponsiveWorkspaceCellSpec,
-                        qsbHeight
+                        /*responsiveWorkspaceCellSpec*/ mResponsiveWorkspaceCellSpec
                 );
 
         int allAppsTopPadding = mDeviceProperties.getInsets().top;

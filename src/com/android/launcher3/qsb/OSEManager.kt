@@ -253,6 +253,9 @@ class OSEManager(
         val overlayPackage: String?
             get() = overlayTarget?.packageName ?: pkg
 
+        val hasSearchEngine: Boolean
+            get() = pkg != null
+
         private fun hasOverlay() = overlayTarget != null
 
         @VisibleForTesting

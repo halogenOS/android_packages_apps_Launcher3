@@ -129,6 +129,7 @@ abstract class FakeInvariantDeviceProfileTest {
                 numRows = 5
                 numColumns = 4
                 numSearchContainerColumns = 4
+                hasSearchEngine = true
 
                 iconSize = floatArrayOf(60f, 54f, 60f, 60f)
                 iconTextSize = FloatArray(4) { 14f }
@@ -221,6 +222,7 @@ abstract class FakeInvariantDeviceProfileTest {
                 numRows = 5
                 numColumns = 6
                 numSearchContainerColumns = 3
+                hasSearchEngine = true
 
                 iconSize = FloatArray(4) { 60f }
                 iconTextSize = FloatArray(4) { 14f }
@@ -316,6 +318,7 @@ abstract class FakeInvariantDeviceProfileTest {
                 numRows = rows
                 numColumns = cols
                 numSearchContainerColumns = cols
+                hasSearchEngine = true
 
                 iconSize = floatArrayOf(60f, 52f, 52f, 60f)
                 iconTextSize = floatArrayOf(14f, 14f, 12f, 14f)

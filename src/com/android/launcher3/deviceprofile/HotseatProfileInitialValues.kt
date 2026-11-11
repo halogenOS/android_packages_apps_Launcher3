@@ -90,8 +90,13 @@ data class HotseatProfileInitialValues(
             isVerticalBarLayout: Boolean,
             workspacePageIndicatorHeight: Int,
             responsiveWorkspaceCellSpec: CalculatedCellSpec?,
-            qsbHeight: Int,
         ): HotseatProfileInitialValues {
+            // The hotseat reserves room for a search bar only when a search engine can fill it
+            val (qsbHeight, qsbShadowHeight) =
+                if (inv.hasSearchEngine)
+                    res.getDimensionPixelSize(R.dimen.qsb_widget_height) to
+                        res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
+                else 0 to 0
             return when {
                 responsiveHotseatSpec != null && responsiveWorkspaceCellSpec != null ->
                     createResponsiveHotseatProfileInitialValues(
@@ -104,6 +109,7 @@ data class HotseatProfileInitialValues(
                         isVerticalBarLayout = isVerticalBarLayout,
                         typeIndex = typeIndex,
                         qsbHeight = qsbHeight,
+                        qsbShadowHeight = qsbShadowHeight,
                     )
                 else ->
                     createNonResponsiveHotseatProfileInitialValues(
@@ -116,6 +122,7 @@ data class HotseatProfileInitialValues(
                         isVerticalBarLayout = isVerticalBarLayout,
                         workspacePageIndicatorHeight = workspacePageIndicatorHeight,
                         qsbHeight = qsbHeight,
+                        qsbShadowHeight = qsbShadowHeight,
                     )
             }
         }
@@ -129,6 +136,7 @@ data class HotseatProfileInitialValues(
             isVerticalBarLayout: Boolean,
             responsiveWorkspaceCellSpec: CalculatedCellSpec,
             qsbHeight: Int,
+            qsbShadowHeight: Int,
             typeIndex: Int,
         ): HotseatProfileInitialValues {
 
@@ -167,9 +175,6 @@ data class HotseatProfileInitialValues(
                     )
                 else res.getDimensionPixelSize(R.dimen.spring_loaded_hotseat_top_margin)
 
-            val hotseatQsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height)
-            val hotseatQsbShadowHeight = res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
-
             var hotseatQsbSpace: Int = responsiveHotseatSpec.hotseatQsbSpace
             val hotseatBarBottomSpace: Int = responsiveHotseatSpec.edgePadding
             var minQsbMargin = res.getDimensionPixelSize(R.dimen.min_qsb_margin)
@@ -197,8 +202,8 @@ data class HotseatProfileInitialValues(
 
             // qsbVisualHeight is the total height of the QSB view, we leave some space at the top
             // and bottom for shadows, similar to the icon shadows.
-            // This (2 * hotseatQsbShadowHeight) is to account for the top space and the bottom.
-            val qsbVisualHeight = hotseatQsbHeight - (2 * hotseatQsbShadowHeight)
+            // This (2 * qsbShadowHeight) accounts for the space at the top and at the bottom.
+            val qsbVisualHeight = qsbHeight - (2 * qsbShadowHeight)
             return HotseatProfileInitialValues(
                 areNavButtonsInline = areNavButtonsInline,
                 navButtonsLayoutWidthPx = navButtonsLayoutWidthPx,
@@ -207,8 +212,8 @@ data class HotseatProfileInitialValues(
                 springLoadedBarTopMarginPx = springLoadedHotseatBarTopMarginPx,
                 barEdgePaddingPx = 0,
                 barWorkspaceSpacePx = 0,
-                qsbHeight = hotseatQsbHeight,
-                qsbShadowHeight = hotseatQsbShadowHeight,
+                qsbHeight = qsbHeight,
+                qsbShadowHeight = qsbShadowHeight,
                 qsbVisualHeight = qsbVisualHeight,
                 minIconSpacePx = res.getDimensionPixelSize(R.dimen.min_hotseat_icon_space),
                 minQsbWidthPx = res.getDimensionPixelSize(R.dimen.min_hotseat_qsb_width),
@@ -243,6 +248,7 @@ data class HotseatProfileInitialValues(
             isVerticalBarLayout: Boolean,
             workspacePageIndicatorHeight: Int,
             qsbHeight: Int,
+            qsbShadowHeight: Int,
         ): HotseatProfileInitialValues {
             // For foldable (two panel), we inline the qsb if we have the screen open and we are in
             // either Landscape or Portrait. This cal also be disabled in the device_profile.xml
@@ -286,8 +292,6 @@ data class HotseatProfileInitialValues(
                 }
             val hotseatBarWorkspaceSpacePx =
                 res.getDimensionPixelSize(R.dimen.dynamic_grid_hotseat_side_padding)
-            val hotseatQsbHeight = res.getDimensionPixelSize(R.dimen.qsb_widget_height)
-            val hotseatQsbShadowHeight = res.getDimensionPixelSize(R.dimen.qsb_shadow_height)
 
             var hotseatQsbSpace = pxFromDp(inv.hotseatQsbSpace[typeIndex], metrics)
             var hotseatBarBottomSpace = pxFromDp(inv.hotseatBarBottomSpace[typeIndex], metrics)
@@ -322,7 +326,7 @@ data class HotseatProfileInitialValues(
 
             val barEdgePaddingPx = hotseatBarEdgePaddingPx
             val barWorkspaceSpacePx = hotseatBarWorkspaceSpacePx
-            val qsbVisualHeight = hotseatQsbHeight - 2 * hotseatQsbShadowHeight
+            val qsbVisualHeight = qsbHeight - 2 * qsbShadowHeight
             return HotseatProfileInitialValues(
                 areNavButtonsInline = areNavButtonsInline,
                 navButtonsLayoutWidthPx = navButtonsLayoutWidthPx,
@@ -331,8 +335,8 @@ data class HotseatProfileInitialValues(
                 springLoadedBarTopMarginPx = springLoadedHotseatBarTopMarginPx,
                 barEdgePaddingPx = barEdgePaddingPx,
                 barWorkspaceSpacePx = barWorkspaceSpacePx,
-                qsbHeight = hotseatQsbHeight,
-                qsbShadowHeight = hotseatQsbShadowHeight,
+                qsbHeight = qsbHeight,
+                qsbShadowHeight = qsbShadowHeight,
                 qsbVisualHeight = qsbVisualHeight,
                 minIconSpacePx = res.getDimensionPixelSize(R.dimen.min_hotseat_icon_space),
                 minQsbWidthPx = res.getDimensionPixelSize(R.dimen.min_hotseat_qsb_width),

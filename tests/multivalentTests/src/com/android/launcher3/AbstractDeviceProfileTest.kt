@@ -34,8 +34,11 @@ import com.android.launcher3.LauncherPrefs.Companion.GRID_NAME
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.display.DisplayController
 import com.android.launcher3.display.LauncherDisplayInfo
+import com.android.launcher3.qsb.OSEManager
+import com.android.launcher3.qsb.OSEManager.OSEInfo
 import com.android.launcher3.testing.shared.ResourceUtils
 import com.android.launcher3.util.FakePrefsModule
+import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.NavigationMode
 import com.android.launcher3.util.SandboxContext
 import com.android.launcher3.util.TaskbarModeUtil
@@ -77,6 +80,10 @@ abstract class AbstractDeviceProfileTest {
     @BindValue val displayController: DisplayController = mock()
     @BindValue val mTaskbarModeUtil: TaskbarModeUtil = mock()
     @BindValue val windowManagerProxy: WindowManagerProxy = mock()
+    @BindValue
+    val oseManager: OSEManager = mock {
+        on { oseInfo } doReturn MutableListenableRef(OSEInfo(pkg = "com.android.quicksearchbox"))
+    }
 
     private lateinit var launcherPrefs: LauncherPrefs
 
