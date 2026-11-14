@@ -30,6 +30,7 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.NameNotFoundException
 import android.os.Process.myUserHandle
 import android.os.UserHandle
+import android.os.UserManager
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.annotation.WorkerThread
@@ -44,6 +45,7 @@ import com.android.launcher3.pm.InstallSessionTracker
 import com.android.launcher3.pm.PackageInstallInfo
 import com.android.launcher3.util.ApplicationInfoWrapper
 import com.android.launcher3.util.DaggerSingletonTracker
+import com.android.launcher3.util.LockedUserState
 import com.android.launcher3.util.LooperExecutor
 import com.android.launcher3.util.MutableListenableRef
 import com.android.launcher3.util.PackageUserKey
@@ -71,14 +73,11 @@ class OSEManager(
         SimpleBroadcastReceiver(context, executor) { reloadOse() }
     @VisibleForTesting var tracker: InstallSessionTracker? = null
 
-    private val defaultSearchPackage =
-        (context.getSystemService(SearchManager::class.java)?.globalSearchActivity?.packageName
-                ?: context.resources.getString(R.string.fallback_search_package_name))
-            .ifEmpty { null }
-
     /** Initialize with the current value to that there is no jump on reboot */
     private val mutableOSEInfoRef =
-        MutableListenableRef(OSEInfo(pkg = settingsObserver.getValue() ?: defaultSearchPackage))
+        MutableListenableRef(
+            OSEInfo(pkg = settingsObserver.getValue() ?: readDefaultSearchPackage())
+        )
 
     /**
      * Represents the current OSE Info and this should be used by consumers and listen to the value
@@ -92,6 +91,7 @@ class OSEManager(
         tracker: DaggerSingletonTracker,
         installhelper: InstallSessionHelper,
         dumpManager: DumpManager,
+        lockedUserState: LockedUserState,
     ) : this(
         context,
         SecureStringObserver(context, OSE_LOOPER.handler, SEARCH_ENGINE_SETTINGS_KEY),
@@ -99,6 +99,10 @@ class OSEManager(
     ) {
         settingsObserver.callback = Runnable { reloadOse() }
         executor.execute { reloadOse() }
+        // The search service names its activity only once the user is unlocked.
+        if (!lockedUserState.isUserUnlocked) {
+            lockedUserState.runOnUserUnlocked(executor) { reloadOse() }
+        }
         tracker.addCloseable(this::close)
         tracker.addCloseable(dumpManager.register(this))
     }
@@ -107,6 +111,7 @@ class OSEManager(
     @VisibleForTesting
     fun reloadOse() {
         Preconditions.assertNonUiThread()
+        val defaultSearchPackage = readDefaultSearchPackage()
         val oseSettingsValue = settingsObserver.getValue()
         val appInfoWrapper =
             oseSettingsValue?.let { ApplicationInfoWrapper(context, it, myUserHandle()) }
@@ -121,7 +126,7 @@ class OSEManager(
             when {
                 oseApkInstalled || activeInstallSession -> oseSettingsValue
                 // No install session available, so fallback to defaultSearchPackage
-                isDefaultSearchPackageEnabled() -> defaultSearchPackage
+                isPackageEnabled(defaultSearchPackage) -> defaultSearchPackage
                 else -> null
             }
 
@@ -206,9 +211,25 @@ class OSEManager(
             )
         )
 
-    private fun isDefaultSearchPackageEnabled(): Boolean {
+    /**
+     * The package of the global search activity, or the fallback package. The search service names
+     * its activity only once the user is unlocked, so the fallback package stands in before that.
+     */
+    private fun readDefaultSearchPackage(): String? =
+        (globalSearchActivity()?.packageName
+                ?: context.resources.getString(R.string.fallback_search_package_name))
+            .ifEmpty { null }
+
+    private fun globalSearchActivity() =
+        if (context.getSystemService(UserManager::class.java)?.isUserUnlocked == true) {
+            context.getSystemService(SearchManager::class.java)?.globalSearchActivity
+        } else {
+            null
+        }
+
+    private fun isPackageEnabled(packageName: String?): Boolean {
         return try {
-            defaultSearchPackage?.let {
+            packageName?.let {
                 context
                     .getSystemService(LauncherApps::class.java)
                     ?.getApplicationInfo(
