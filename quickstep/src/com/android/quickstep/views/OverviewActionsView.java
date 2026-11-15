@@ -144,6 +144,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     /** Container for the action buttons below a focused, non-split Overview tile. */
     protected LinearLayout mActionButtons;
     private Button mSplitButton;
+    private View mClearAllButton;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
      * mActionButtons, since it is the sole button that appears for a grouped task.
@@ -210,8 +211,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         // casting this.
         View screenshotButton = findViewById(R.id.action_screenshot);
         screenshotButton.setOnClickListener(this);
-        View clearAllButton = findViewById(R.id.action_clear_all);
-        clearAllButton.setOnClickListener(this);
+        mClearAllButton = findViewById(R.id.action_clear_all);
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
         mSaveAppPairButton.setOnClickListener(this);
@@ -226,6 +226,11 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         mCallbacks = callbacks;
     }
 
+    /** Sets the action of the Clear all button, which acts on every task in the recents view. */
+    public void setClearAllClickListener(OnClickListener listener) {
+        mClearAllButton.setOnClickListener(listener);
+    }
+
     @Override
     public void onClick(View view) {
         if (mCallbacks == null) {
@@ -234,8 +239,6 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         int id = view.getId();
         if (id == R.id.action_screenshot) {
             mCallbacks.onScreenshot();
-        } else if (id == R.id.action_clear_all) {
-            mCallbacks.onClearAll();
         } else if (id == R.id.action_split) {
             mCallbacks.onSplit();
         } else if (id == R.id.action_save_app_pair) {
@@ -282,6 +285,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         }
         boolean isEnabled = (mDisabledFlags & ~DISABLED_ROTATED) == 0;
         LayoutUtils.setViewEnabled(this, isEnabled);
+        // The disabled flags concern the focused task. Clear all acts on every task.
+        mClearAllButton.setEnabled(true);
     }
 
     /**
