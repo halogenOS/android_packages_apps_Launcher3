@@ -144,6 +144,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
     /** Container for the action buttons below a focused, non-split Overview tile. */
     protected LinearLayout mActionButtons;
     private Button mSplitButton;
+    private View mScreenshotButton;
     private View mClearAllButton;
     /**
      * The "save app pair" button. Currently this is the only button that is not contained in
@@ -156,6 +157,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
 
     @ActionsDisabledFlags
     protected int mDisabledFlags;
+
+    private boolean mIsScreenshotAllowed = true;
 
     @SplitButtonHiddenFlags
     private int mSplitButtonHiddenFlags;
@@ -209,8 +212,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         // The screenshot button is implemented as a Button in launcher3 and NexusLauncher, but is
         // an ImageButton in go launcher (does not share a common class with Button). Take care when
         // casting this.
-        View screenshotButton = findViewById(R.id.action_screenshot);
-        screenshotButton.setOnClickListener(this);
+        mScreenshotButton = findViewById(R.id.action_screenshot);
+        mScreenshotButton.setOnClickListener(this);
         mClearAllButton = findViewById(R.id.action_clear_all);
         mSplitButton = findViewById(R.id.action_split);
         mSplitButton.setOnClickListener(this);
@@ -283,8 +286,22 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         } else {
             mDisabledFlags &= ~disabledFlags;
         }
+        updateButtonsEnabled();
+    }
+
+    /**
+     * Sets whether the focused task can be saved as a screenshot. It cannot when its snapshot is
+     * not real, such as for a window kept out of screenshots or a task of a locked user.
+     */
+    public void updateScreenshotAllowed(boolean isAllowed) {
+        mIsScreenshotAllowed = isAllowed;
+        updateButtonsEnabled();
+    }
+
+    private void updateButtonsEnabled() {
         boolean isEnabled = (mDisabledFlags & ~DISABLED_ROTATED) == 0;
         LayoutUtils.setViewEnabled(this, isEnabled);
+        mScreenshotButton.setEnabled(isEnabled && mIsScreenshotAllowed);
         // The disabled flags concern the focused task. Clear all acts on every task.
         mClearAllButton.setEnabled(true);
     }

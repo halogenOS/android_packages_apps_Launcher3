@@ -192,6 +192,7 @@ public class TaskOverlayFactory {
             if (thumbnail != null) {
                 mOverlayUICallbacks = new OverlayUICallbacksImpl(isRealSnapshot(), task);
                 getActionsView().setCallbacks(mOverlayUICallbacks);
+                getActionsView().updateScreenshotAllowed(isRealSnapshot());
             }
         }
 
