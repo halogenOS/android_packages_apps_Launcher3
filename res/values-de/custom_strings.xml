@@ -5,6 +5,6 @@
 -->
 <resources>
     <!-- Kill App recents action shortcut -->
-    <string name="recent_task_option_kill_app">Beenden</string>
+    <string name="recent_task_option_kill_app">Beenden erzwingen</string>
     <string name="recents_app_killed">App beendet</string>
 </resources>

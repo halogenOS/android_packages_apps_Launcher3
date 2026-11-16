@@ -33,10 +33,7 @@ import com.android.quickstep.views.TaskView
  */
 interface TaskViewShortFactory {
 
-    fun getShortcuts(
-        container: RecentsViewContainer,
-        taskView: TaskView,
-    ): List<SystemShortcut<ActivityContext>>
+    fun getShortcuts(container: RecentsViewContainer, taskView: TaskView): List<SystemShortcut<*>>
 
     fun showForGroupedTask() = false
 
@@ -100,6 +97,15 @@ interface TaskViewShortFactory {
                 override fun showForDesktopTask() = true
             }
 
-        private val TASK_VIEW_MENU_OPTIONS: Array<TaskViewShortFactory> = arrayOf(REMOVE_TASK)
+        private val FORCE_STOP: TaskViewShortFactory =
+            object : TaskViewShortFactory {
+                override fun getShortcuts(container: RecentsViewContainer, taskView: TaskView) =
+                    taskView.firstTaskContainer
+                        ?.let { TaskShortcutFactory.KILL_APP.getShortcuts(container, it) }
+                        .orEmpty()
+            }
+
+        private val TASK_VIEW_MENU_OPTIONS: Array<TaskViewShortFactory> =
+            arrayOf(REMOVE_TASK, FORCE_STOP)
     }
 }

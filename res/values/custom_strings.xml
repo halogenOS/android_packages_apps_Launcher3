@@ -8,6 +8,6 @@
     <string name="pref_sleep_gesture_summary">Double tap on empty space to turn off screen</string>
 
     <!-- Kill App recents action shortcut -->
-    <string name="recent_task_option_kill_app">Kill</string>
+    <string name="recent_task_option_kill_app">Force stop</string>
     <string name="recents_app_killed">App killed</string>
 </resources>
