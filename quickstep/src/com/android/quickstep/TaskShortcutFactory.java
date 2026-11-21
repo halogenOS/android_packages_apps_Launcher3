@@ -539,7 +539,7 @@ public interface TaskShortcutFactory {
 
         public KillSystemShortcut(RecentsViewContainer target,
                 TaskContainer taskContainer, String packageName) {
-            super(R.drawable.ic_kill_app, R.string.recent_task_option_kill_app,
+            super(R.drawable.ic_block_no_shadow, R.string.recent_task_option_kill_app,
                     target, taskContainer.getItemInfo(), taskContainer.getTaskView());
             mTaskView = taskContainer.getTaskView();
             mTask = taskContainer.getTask();
