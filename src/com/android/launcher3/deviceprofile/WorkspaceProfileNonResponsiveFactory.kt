@@ -117,7 +117,7 @@ object WorkspaceProfileNonResponsiveFactory {
         }
     }
 
-    fun hideWorkspaceLabelsIfNotEnoughSpace(
+    private fun hideWorkspaceLabelsIfNotEnoughSpace(
         isVerticalLayout: Boolean,
         workspaceProfile: WorkspaceProfile,
         inv: InvariantDeviceProfile,
@@ -133,10 +133,25 @@ object WorkspaceProfileNonResponsiveFactory {
 
         if (workspaceCellPaddingY >= iconTextHeight) return workspaceProfile
 
-        val cellHeightPx = getIconSizeWithOverlap(workspaceProfile.iconSizePx)
-
         // We want enough space so that the text is closer to its corresponding icon.
-        return workspaceProfile.copy(
+        return workspaceProfile.withoutLabels(inv)
+    }
+
+    private fun applyWorkspaceLabelVisibility(
+        deviceProperties: DeviceProperties,
+        isVerticalLayout: Boolean,
+        workspaceProfile: WorkspaceProfile,
+        inv: InvariantDeviceProfile,
+    ): WorkspaceProfile =
+        if (deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden) {
+            workspaceProfile.withoutLabels(inv)
+        } else {
+            hideWorkspaceLabelsIfNotEnoughSpace(isVerticalLayout, workspaceProfile, inv)
+        }
+
+    private fun WorkspaceProfile.withoutLabels(inv: InvariantDeviceProfile): WorkspaceProfile {
+        val cellHeightPx = getIconSizeWithOverlap(iconSizePx)
+        return copy(
             iconTextSizePx = 0,
             iconDrawablePaddingPx = 0,
             cellHeightPx = cellHeightPx,
@@ -144,9 +159,9 @@ object WorkspaceProfileNonResponsiveFactory {
             isItemsLabelHidden = true,
             cellLayoutHeightSpecification =
                 ((cellHeightPx * inv.numRows) +
-                    (workspaceProfile.cellLayoutBorderSpacePx.y * (inv.numRows - 1)) +
-                    workspaceProfile.cellLayoutPaddingPx.top +
-                    workspaceProfile.cellLayoutPaddingPx.bottom),
+                    (cellLayoutBorderSpacePx.y * (inv.numRows - 1)) +
+                    cellLayoutPaddingPx.top +
+                    cellLayoutPaddingPx.bottom),
         )
     }
 
@@ -557,7 +572,9 @@ object WorkspaceProfileNonResponsiveFactory {
                         hotseatProfile = hotseatProfile,
                         deviceProperties = deviceProperties,
                     )
-                    .let { hideWorkspaceLabelsIfNotEnoughSpace(isVerticalLayout, it, inv) }
+                    .let {
+                        applyWorkspaceLabelVisibility(deviceProperties, isVerticalLayout, it, inv)
+                    }
 
             else ->
                 createWorkspaceProfileNonScalable(
@@ -576,7 +593,9 @@ object WorkspaceProfileNonResponsiveFactory {
                         panelCount = panelCount,
                         scale = scale,
                     )
-                    .let { hideWorkspaceLabelsIfNotEnoughSpace(isVerticalLayout, it, inv) }
+                    .let {
+                        applyWorkspaceLabelVisibility(deviceProperties, isVerticalLayout, it, inv)
+                    }
         }
     }
 
