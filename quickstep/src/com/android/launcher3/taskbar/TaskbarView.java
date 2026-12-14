@@ -1361,7 +1361,7 @@ public class TaskbarView extends FrameLayout implements FolderIcon.FolderIconPar
         BitmapInfo bitmapInfo = groupTask.getBitmapInfos().get(0);
         ThemeManager themeManager = ThemeManager.INSTANCE.get(mActivityContext);
         @DrawableCreationFlags int creationFlags =
-                themeManager.isIconThemeEnabled() ? FLAG_THEMED : 0;
+                themeManager.isHomeThemeEnabled() ? FLAG_THEMED : 0;
         @Nullable IconShape iconShape =
                 enableLauncherIconShapes() ? themeManager.getIconShapeData().getValue() : null;
         final Drawable taskIcon = Optional.ofNullable(bitmapInfo)

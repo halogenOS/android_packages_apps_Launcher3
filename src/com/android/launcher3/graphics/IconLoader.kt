@@ -109,7 +109,9 @@ constructor(
                         )
                     val shape = themeManager.iconShapeData.value
 
-                    val flags = if (themeManager.isIconThemeEnabled) BitmapInfo.FLAG_THEMED else 0
+                    val flags =
+                        if (useTheme && themeManager.isIconThemeEnabled) BitmapInfo.FLAG_THEMED
+                        else 0
                     badge = badgeInfo.newIcon(context, flags, shape)
                 }
             }

@@ -301,7 +301,7 @@ public class TaskbarOverflowView extends FrameLayout implements Reorderable {
 
         ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
         @DrawableCreationFlags int creationFlags =
-                themeManager.isIconThemeEnabled() ? FLAG_THEMED : 0;
+                themeManager.isHomeThemeEnabled() ? FLAG_THEMED : 0;
         @Nullable IconShape iconShape =
                 enableLauncherIconShapes() ? themeManager.getIconShapeData().getValue() : null;
 

@@ -96,6 +96,15 @@ import javax.inject.Inject;
  *     /default_grid: Call update to set the current shape and grid, with values
  *          shape_key: key of the shape to apply
  *          name: key of the grid to apply
+ *
+ *     /icon_themed: Query or update whether monochrome icon theming is enabled, using
+ *          boolean_value: 1/0 on query, boolean on update
+ *
+ *     /icon_themed_on_home: Query or update whether home screen icon theming is enabled, using
+ *          boolean_value: 1/0 on query, boolean on update
+ *
+ *     /icon_themed_in_drawer: Query or update whether app drawer icon theming is enabled, using
+ *          boolean_value: 1/0 on query, boolean on update
  */
 @LauncherAppSingleton
 public class GridCustomizationsProxy implements ProxyProvider {
@@ -136,6 +145,7 @@ public class GridCustomizationsProxy implements ProxyProvider {
     private static final String SET_WORKSPACE_ITEMS_LABEL_HIDDEN =
             "/set_workspace_items_label_hidden";
     public static final String WORKSPACE_ITEMS_LABEL_HIDDEN = "/workspace_items_label_hidden";
+    public static final String ICON_THEMED_ON_HOME = "/icon_themed_on_home";
     public static final String ICON_THEMED_IN_DRAWER = "/icon_themed_in_drawer";
     public static final String BOOLEAN_VALUE = "boolean_value";
 
@@ -258,6 +268,14 @@ public class GridCustomizationsProxy implements ProxyProvider {
                 Log.d(TAG, "query: path=" + path + ", isMonoThemeEnabled=" + monoThemeEnabled);
                 return cursor;
             }
+            case ICON_THEMED_ON_HOME: {
+                MatrixCursor cursor = new MatrixCursor(new String[]{BOOLEAN_VALUE});
+                boolean homeThemed = mThemeManager.isHomeThemeEnabled();
+                cursor.newRow().add(BOOLEAN_VALUE, homeThemed ? 1 : 0);
+                Log.d(TAG, "query: path=" + path
+                        + ", isHomeThemeEnabled=" + homeThemed);
+                return cursor;
+            }
             case ICON_THEMED_IN_DRAWER: {
                 MatrixCursor cursor = new MatrixCursor(new String[]{BOOLEAN_VALUE});
                 boolean drawerThemed = mThemeManager.isDrawerThemeEnabled();
@@ -294,8 +312,28 @@ public class GridCustomizationsProxy implements ProxyProvider {
         int result = handleUpdate(path, values, extras);
         if (result != 0) {
             mContext.getContentResolver().notifyChange(uri, null);
+            notifyRelatedThemeObservers(uri, path);
         }
         return result;
+    }
+
+    private void notifyRelatedThemeObservers(Uri uri, String path) {
+        switch (path) {
+            case ICON_THEMED:
+            case SET_ICON_THEMED:
+            case ICON_THEMED_ON_HOME:
+            case ICON_THEMED_IN_DRAWER:
+                for (String relatedPath : new String[]{
+                        ICON_THEMED, ICON_THEMED_ON_HOME, ICON_THEMED_IN_DRAWER}) {
+                    if (!relatedPath.equals(path)) {
+                        mContext.getContentResolver().notifyChange(
+                                uri.buildUpon().path(relatedPath).build(), null);
+                    }
+                }
+                break;
+            default:
+                break;
+        }
     }
 
     public int handleUpdate(@NonNull String path, ContentValues values, @Nullable Bundle extras) {
@@ -332,11 +370,7 @@ public class GridCustomizationsProxy implements ProxyProvider {
                 return UPDATE_SETTING_SUCCESS;
             case ICON_THEMED:
             case SET_ICON_THEMED: {
-                if (values.getAsBoolean(BOOLEAN_VALUE)) {
-                    mThemePreference.setValue(MONO_THEME_VALUE);
-                } else {
-                    mThemePreference.setValue(null, MONO_THEME_VALUE::equals);
-                }
+                mThemeManager.setThemedIconsEnabled(values.getAsBoolean(BOOLEAN_VALUE));
                 return UPDATE_SETTING_SUCCESS;
             }
             case SET_WORKSPACE_ITEMS_LABEL_HIDDEN: {
@@ -344,6 +378,10 @@ public class GridCustomizationsProxy implements ProxyProvider {
                         LauncherPrefs.WORKSPACE_ITEMS_LABEL_HIDDEN,
                         values.getAsBoolean(BOOLEAN_VALUE)
                 );
+                return UPDATE_SETTING_SUCCESS;
+            }
+            case ICON_THEMED_ON_HOME: {
+                mThemeManager.setHomeThemeEnabled(values.getAsBoolean(BOOLEAN_VALUE));
                 return UPDATE_SETTING_SUCCESS;
             }
             case ICON_THEMED_IN_DRAWER: {

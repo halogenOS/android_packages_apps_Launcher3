@@ -21,7 +21,7 @@ import android.os.Handler.Callback
 import android.os.IBinder.DeathRecipient
 import android.os.Message
 import android.util.Log
-import com.android.launcher3.graphics.GridCustomizationsProxy.ICON_THEMED
+import com.android.launcher3.graphics.GridCustomizationsProxy.ICON_THEMED_ON_HOME
 import com.android.launcher3.graphics.GridCustomizationsProxy.KEY_DEFAULT_GRID
 import com.android.launcher3.graphics.GridCustomizationsProxy.KEY_HIDE_BOTTOM_ROW
 import com.android.launcher3.graphics.GridCustomizationsProxy.KEY_UPDATE_METHOD
@@ -71,7 +71,7 @@ class PreviewLifecycleObserver(
 
             MESSAGE_ID_UPDATE_GRID -> executeUpdate(KEY_DEFAULT_GRID, message.data)
 
-            MESSAGE_ID_UPDATE_ICON_THEMED -> executeUpdate(ICON_THEMED, message.data)
+            MESSAGE_ID_UPDATE_ICON_THEMED -> executeUpdate(ICON_THEMED_ON_HOME, message.data)
 
             MESSAGE_ID_UPDATE_COMMAND ->
                 executeUpdate(message.data.getString(KEY_UPDATE_METHOD) ?: "", message.data)

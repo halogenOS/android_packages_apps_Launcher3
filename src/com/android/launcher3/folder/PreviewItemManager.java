@@ -53,6 +53,7 @@ import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.apppairs.AppPairIconDrawingParams;
 import com.android.launcher3.apppairs.AppPairIconGraphic;
 import com.android.launcher3.graphics.AutomatedIconDelegate;
+import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.ItemInfo;
@@ -458,13 +459,15 @@ public class PreviewItemManager {
     private void setDrawableInternal(
             PreviewItemDrawingParams p, ItemInfo item, boolean loadHighResIcon) {
         if (item instanceof WorkspaceItemInfo wii) {
+            int iconFlags = ThemeManager.INSTANCE.get(mContext).isHomeThemeEnabled()
+                    ? FLAG_THEMED : 0;
             if (wii.shouldShowPendingIcon()) {
-                p.drawable = newPendingIcon(wii, mContext, FLAG_THEMED);
+                p.drawable = newPendingIcon(wii, mContext, iconFlags);
             } else if (Flags.enableAppAutomationIndicator()
                     && (wii.runtimeStatusFlags & FLAG_AUTOMATED) != 0) {
-                p.drawable = newAutomatedIcon(mContext, wii, FLAG_THEMED);
+                p.drawable = newAutomatedIcon(mContext, wii, iconFlags);
             } else if (!maybeHandleAutomationExit(wii, p)) {
-                p.drawable = wii.newIcon(mContext, FLAG_THEMED);
+                p.drawable = wii.newIcon(mContext, iconFlags);
             }
             p.drawable.setBounds(0, 0, mIconSize, mIconSize);
         } else if (item instanceof AppPairInfo api) {
@@ -503,7 +506,9 @@ public class PreviewItemManager {
                 && p.drawable instanceof FastBitmapDrawable fbd
                 && fbd.getDelegate() instanceof AutomatedIconDelegate aid) {
             aid.startExitAnimation(() -> {
-                p.drawable = wii.newIcon(mContext, FLAG_THEMED);
+                int iconFlags = ThemeManager.INSTANCE.get(mContext).isHomeThemeEnabled()
+                        ? FLAG_THEMED : 0;
+                p.drawable = wii.newIcon(mContext, iconFlags);
                 if (p.drawable != null) {
                     p.drawable.setBounds(0, 0, mIconSize, mIconSize);
                     p.drawable.setCallback(mIcon);

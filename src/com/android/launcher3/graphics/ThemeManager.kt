@@ -59,7 +59,7 @@ constructor(
     private val themePreference: ThemePreference,
     @Named(ICON_FACTORY_DAGGER_KEY)
     private val iconThemeFactories: Map<String, @JvmSuppressWildcards IconThemeFactory>,
-    @Ui mainExecutor: LooperExecutor,
+    @Ui private val mainExecutor: LooperExecutor,
     overlayChangeHandler: OverlayChangeHandler,
     lifecycle: DaggerSingletonTracker,
 ) {
@@ -69,13 +69,30 @@ constructor(
     /** listenable value holder for current IconShape */
     val iconShapeData: ListenableRef<IconShape> = _iconShapeData.asListenable()
     /** Representation of the current icon state */
+    @Volatile
     var iconState = parseIconState(null)
         private set
 
     @Deprecated("Use [ThemePreference] instead")
     var isMonoThemeEnabled
-        set(value) = themePreference.setValue(if (value) MONO_THEME_VALUE else null)
+        set(value) = setThemedIconsEnabled(value)
         get() = MONO_THEME_VALUE == themePreference.value
+
+    fun setThemedIconsEnabled(enabled: Boolean) {
+        synchronized(themeLock) {
+            if (enabled) {
+                if (
+                    !prefs.get(PREF_THEMED_ICONS_ON_HOME) &&
+                        !prefs.get(PREF_THEMED_ICONS_IN_DRAWER)
+                ) {
+                    prefs.put(PREF_THEMED_ICONS_ON_HOME, true)
+                }
+                themePreference.setValue(MONO_THEME_VALUE)
+            } else {
+                themePreference.setValue(null) { it == MONO_THEME_VALUE }
+            }
+        }
+    }
 
     val themeController
         get() = iconState.themeController
@@ -83,12 +100,65 @@ constructor(
     val isIconThemeEnabled
         get() = themeController != null
 
+    private val hasActiveTheme: Boolean
+        get() {
+            val themeKey = themePreference.value ?: return false
+            val state = iconState
+            if (state.themeCode == themeKey.toString()) {
+                return state.themeController != null
+            }
+            return themeKey.factoryId in iconThemeFactories &&
+                (themeKey == MONO_THEME_VALUE || themeKey.factoryId != MONO_THEME_VALUE.factoryId)
+        }
+
+    val isHomeThemeEnabled
+        get() = hasActiveTheme && prefs.get(PREF_THEMED_ICONS_ON_HOME)
+
     val isDrawerThemeEnabled
-        get() = prefs.get(PREF_THEMED_ICONS_IN_DRAWER)
+        get() = hasActiveTheme && prefs.get(PREF_THEMED_ICONS_IN_DRAWER)
+
+    private val themeLock = Any()
+
+    fun setHomeThemeEnabled(enabled: Boolean) {
+        updateScopedTheme { _, drawer -> enabled to drawer }
+    }
 
     fun setDrawerThemeEnabled(enabled: Boolean) {
-        prefs.put(PREF_THEMED_ICONS_IN_DRAWER, enabled)
-        listeners.forEach { it.onThemeChanged() }
+        updateScopedTheme { home, _ -> home to enabled }
+    }
+
+    private fun updateScopedTheme(
+        transform: (home: Boolean, drawer: Boolean) -> Pair<Boolean, Boolean>
+    ) {
+        val notifyListeners =
+            synchronized(themeLock) {
+                val wasHome = isHomeThemeEnabled
+                val wasDrawer = isDrawerThemeEnabled
+                val wasThemed = hasActiveTheme
+                val (homeEnabled, drawerEnabled) = transform(wasHome, wasDrawer)
+
+                prefs.put(
+                    PREF_THEMED_ICONS_ON_HOME to homeEnabled,
+                    PREF_THEMED_ICONS_IN_DRAWER to drawerEnabled,
+                )
+
+                val needsTheme = homeEnabled || drawerEnabled
+                val themeChanged =
+                    if (needsTheme && !wasThemed) {
+                        themePreference.setValue(MONO_THEME_VALUE)
+                        true
+                    } else if (!needsTheme && wasThemed) {
+                        val cleared = themePreference.value == MONO_THEME_VALUE
+                        themePreference.setValue(null) { it == MONO_THEME_VALUE }
+                        cleared
+                    } else {
+                        false
+                    }
+                !themeChanged && (wasHome != homeEnabled || wasDrawer != drawerEnabled)
+            }
+        if (notifyListeners) {
+            mainExecutor.execute { listeners.forEach { it.onThemeChanged() } }
+        }
     }
 
     val iconShape
@@ -242,6 +312,7 @@ constructor(
 
         @JvmField val INSTANCE = DaggerSingletonObject(LauncherAppComponent::getThemeManager)
         @JvmField val PREF_ICON_SHAPE = backedUpItem("icon_shape_model", "")
+        @JvmField val PREF_THEMED_ICONS_ON_HOME = backedUpItem("themed_icons_on_home", true)
         @JvmField val PREF_THEMED_ICONS_IN_DRAWER = backedUpItem("themed_icons_in_drawer", false)
 
         @JvmField val DEFAULT_SHAPE_DELEGATE = pickBestShape(shapeStr = "")

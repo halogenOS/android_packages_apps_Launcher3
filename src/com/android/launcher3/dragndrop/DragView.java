@@ -20,6 +20,9 @@ import static android.view.View.MeasureSpec.EXACTLY;
 import static android.view.View.MeasureSpec.makeMeasureSpec;
 
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
+import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS;
+import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_ALL_APPS_PREDICTION;
+import static com.android.launcher3.LauncherSettings.Favorites.CONTAINER_PRIVATESPACE;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
 import static com.android.launcher3.icons.FastBitmapDrawable.getDisabledColorFilter;
@@ -275,8 +278,14 @@ public class DragView extends FrameLayout {
             ThemeManager themeManager = ThemeManager.INSTANCE.get(getContext());
             int w = mWidth;
             int h = mHeight;
+            boolean isDrawerItem = info.container == CONTAINER_ALL_APPS
+                    || info.container == CONTAINER_ALL_APPS_PREDICTION
+                    || info.container == CONTAINER_PRIVATESPACE;
+            boolean useTheme = isDrawerItem
+                    ? themeManager.isDrawerThemeEnabled()
+                    : themeManager.isHomeThemeEnabled();
             var fullDrawable = mActivity.getActivityComponent().getIconLoader().getFullDrawable(
-                    info, w, h, themeManager.isIconThemeEnabled());
+                    info, w, h, useTheme);
             if (fullDrawable != null) {
                 AdaptiveIconDrawable adaptiveIcon = fullDrawable.icon;
                 int blurMargin = (int) getContext().getResources()
