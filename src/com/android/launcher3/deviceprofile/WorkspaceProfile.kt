@@ -75,6 +75,7 @@ data class WorkspaceProfile(
     val workspacePageIndicatorHeight: Int,
     val workspacePageIndicatorOverlapWorkspace: Int,
     val isItemsLabelHidden: Boolean = false,
+    val isItemsLabelHiddenForSpace: Boolean = false,
     val iconDrawablePaddingOriginalPx: Int,
     val cellLayoutHeightSpecification: Int,
     val cellLayoutWidthSpecification: Int,
@@ -210,6 +211,10 @@ data class WorkspaceProfile(
     companion object Factory {
 
         const val MIN_WIDGET_PADDING_DP: Float = 6f
+
+        internal fun shouldHideWorkspaceLabels(isWorkspaceItemsLabelHidden: Boolean): Boolean =
+            isWorkspaceItemsLabelHidden &&
+                com.android.systemui.shared.Flags.workspaceItemsLabelHidden()
 
         // TODO: the first time we use this, cellLayoutPadding and totalWorkspacePadding are zero
         // but it doesn't make sense to do that, and other variables depend on those values, we need
@@ -410,11 +415,10 @@ data class WorkspaceProfile(
                 iconSizePx = iconSizeSteps.getIconSmallerThan(cellWidthPx)
             }
 
+            val isItemsLabelHidden = shouldHideWorkspaceLabels(isItemLabelHidden)
             var iconDrawablePaddingPx: Int
 
-            if (
-                isItemLabelHidden && com.android.systemui.shared.Flags.workspaceItemsLabelHidden()
-            ) {
+            if (isItemsLabelHidden) {
                 iconDrawablePaddingPx = 0
                 iconTextSizePx = 0
                 maxIconTextLineCount = 0
@@ -562,7 +566,7 @@ data class WorkspaceProfile(
                 cellSize = cellSize,
                 scale = 1f,
                 extraSpace = 0,
-                isItemsLabelHidden = isItemLabelHidden,
+                isItemsLabelHidden = isItemsLabelHidden,
                 flingToDeleteThresholdVelocity =
                     res.getDimensionPixelSize(R.dimen.drag_flingToDeleteMinVelocity),
                 widgetPadding = widgetPadding,

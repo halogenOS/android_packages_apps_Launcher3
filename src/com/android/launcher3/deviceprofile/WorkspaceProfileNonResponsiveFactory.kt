@@ -31,6 +31,7 @@ import com.android.launcher3.Utilities.pxFromSp
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateCellSize
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.calculateHotseatBarSizePx
 import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.insetPadding
+import com.android.launcher3.deviceprofile.WorkspaceProfile.Factory.shouldHideWorkspaceLabels
 import com.android.launcher3.testing.shared.ResourceUtils.INVALID_RESOURCE_HANDLE
 import com.android.launcher3.testing.shared.ResourceUtils.pxFromDp
 import kotlin.math.max
@@ -117,51 +118,70 @@ object WorkspaceProfileNonResponsiveFactory {
         }
     }
 
+    private fun hasEnoughSpaceForWorkspaceLabels(
+        cellSizeY: Int,
+        iconSizePx: Int,
+        iconDrawablePaddingPx: Int,
+        iconTextSizePx: Int,
+    ): Boolean {
+        val iconTextHeight = Utilities.calculateTextHeight(iconTextSizePx.toFloat()).toFloat()
+        val workspaceCellPaddingY =
+            cellSizeY - iconSizePx - iconDrawablePaddingPx - iconTextHeight
+        return workspaceCellPaddingY >= iconTextHeight
+    }
+
     private fun hideWorkspaceLabelsIfNotEnoughSpace(
         isVerticalLayout: Boolean,
         workspaceProfile: WorkspaceProfile,
         inv: InvariantDeviceProfile,
+        unhiddenIconTextSizePx: Int,
     ): WorkspaceProfile {
         if (!isVerticalLayout) return workspaceProfile
-        val iconTextHeight =
-            Utilities.calculateTextHeight(workspaceProfile.iconTextSizePx.toFloat()).toFloat()
-        val workspaceCellPaddingY: Float =
-            (workspaceProfile.cellSize.y -
-                workspaceProfile.iconSizePx -
-                workspaceProfile.iconDrawablePaddingPx -
-                iconTextHeight)
-
-        if (workspaceCellPaddingY >= iconTextHeight) return workspaceProfile
-
-        // We want enough space so that the text is closer to its corresponding icon.
-        return workspaceProfile.withoutLabels(inv)
-    }
-
-    private fun applyWorkspaceLabelVisibility(
-        deviceProperties: DeviceProperties,
-        isVerticalLayout: Boolean,
-        workspaceProfile: WorkspaceProfile,
-        inv: InvariantDeviceProfile,
-    ): WorkspaceProfile =
-        if (deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden) {
-            workspaceProfile.withoutLabels(inv)
-        } else {
-            hideWorkspaceLabelsIfNotEnoughSpace(isVerticalLayout, workspaceProfile, inv)
+        val iconDrawablePaddingPx =
+            if (workspaceProfile.isItemsLabelHidden) {
+                (getNormalizedIconDrawablePadding(
+                        workspaceProfile.iconSizePx,
+                        workspaceProfile.iconDrawablePaddingOriginalPx,
+                    ) * workspaceProfile.iconScale)
+                    .toInt()
+            } else {
+                workspaceProfile.iconDrawablePaddingPx
+            }
+        val iconTextSizePx =
+            if (workspaceProfile.isItemsLabelHidden) {
+                unhiddenIconTextSizePx
+            } else {
+                workspaceProfile.iconTextSizePx
+            }
+        if (
+            hasEnoughSpaceForWorkspaceLabels(
+                cellSizeY = workspaceProfile.cellSize.y,
+                iconSizePx = workspaceProfile.iconSizePx,
+                iconDrawablePaddingPx = iconDrawablePaddingPx,
+                iconTextSizePx = iconTextSizePx,
+            )
+        ) {
+            return workspaceProfile
+        }
+        if (workspaceProfile.isItemsLabelHidden) {
+            return workspaceProfile.copy(isItemsLabelHiddenForSpace = true)
         }
 
-    private fun WorkspaceProfile.withoutLabels(inv: InvariantDeviceProfile): WorkspaceProfile {
-        val cellHeightPx = getIconSizeWithOverlap(iconSizePx)
-        return copy(
+        val cellHeightPx = getIconSizeWithOverlap(workspaceProfile.iconSizePx)
+
+        // We want enough space so that the text is closer to its corresponding icon.
+        return workspaceProfile.copy(
             iconTextSizePx = 0,
             iconDrawablePaddingPx = 0,
             cellHeightPx = cellHeightPx,
             maxIconTextLineCount = 0,
             isItemsLabelHidden = true,
+            isItemsLabelHiddenForSpace = true,
             cellLayoutHeightSpecification =
                 ((cellHeightPx * inv.numRows) +
-                    (cellLayoutBorderSpacePx.y * (inv.numRows - 1)) +
-                    cellLayoutPaddingPx.top +
-                    cellLayoutPaddingPx.bottom),
+                    (workspaceProfile.cellLayoutBorderSpacePx.y * (inv.numRows - 1)) +
+                    workspaceProfile.cellLayoutPaddingPx.top +
+                    workspaceProfile.cellLayoutPaddingPx.bottom),
         )
     }
 
@@ -197,26 +217,39 @@ object WorkspaceProfileNonResponsiveFactory {
                 isVerticalLayout -> 0
                 else -> res.getDimensionPixelSize(R.dimen.dynamic_grid_left_right_margin)
             }
+        val isItemsLabelHidden =
+            shouldHideWorkspaceLabels(
+                deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden
+            )
         var iconDrawablePaddingPx =
             (getNormalizedIconDrawablePadding(iconSizePx, iconDrawablePaddingOriginalPx) *
                     iconScale)
                 .toInt()
         val cellWidthPx = iconSizePx + iconDrawablePaddingPx
-        var cellHeightPx =
-            (getIconSizeWithOverlap(iconSizePx) +
-                iconDrawablePaddingPx +
-                Utilities.calculateTextHeight(iconTextSizePx.toFloat()))
-        val cellPaddingY: Int = (cellSize.y - cellHeightPx) / 2
-        if (
-            iconDrawablePaddingPx > cellPaddingY &&
-                !isVerticalLayout &&
-                !deviceProperties.deviceConfiguration.isExternalDisplay
-        ) {
-            // Ensures that the label is closer to its corresponding icon. This is not an issue
-            // with vertical bar layout or external display mode since the issue is handled
-            // separately with their calls to {@link #adjustToHideWorkspaceLabels}.
-            cellHeightPx -= (iconDrawablePaddingPx - cellPaddingY)
-            iconDrawablePaddingPx = cellPaddingY
+        val effectiveIconTextSizePx: Int
+        var cellHeightPx: Int
+        if (isItemsLabelHidden) {
+            effectiveIconTextSizePx = 0
+            iconDrawablePaddingPx = 0
+            cellHeightPx = getIconSizeWithOverlap(iconSizePx)
+        } else {
+            effectiveIconTextSizePx = iconTextSizePx
+            cellHeightPx =
+                (getIconSizeWithOverlap(iconSizePx) +
+                    iconDrawablePaddingPx +
+                    Utilities.calculateTextHeight(iconTextSizePx.toFloat()))
+            val cellPaddingY: Int = (cellSize.y - cellHeightPx) / 2
+            if (
+                iconDrawablePaddingPx > cellPaddingY &&
+                    !isVerticalLayout &&
+                    !deviceProperties.deviceConfiguration.isExternalDisplay
+            ) {
+                // Ensures that the label is closer to its corresponding icon. This is not an issue
+                // with vertical bar layout or external display mode since the issue is handled
+                // separately with their calls to {@link #adjustToHideWorkspaceLabels}.
+                cellHeightPx -= (iconDrawablePaddingPx - cellPaddingY)
+                iconDrawablePaddingPx = cellPaddingY
+            }
         }
         val edgeMarginPx = res.getDimensionPixelSize(R.dimen.dynamic_grid_edge_margin)
         val desiredWorkspaceHorizontalMarginPx = desiredWorkspaceHorizontalMarginOriginalPx
@@ -274,7 +307,7 @@ object WorkspaceProfileNonResponsiveFactory {
             // Workspace icons
             iconScale = iconScale,
             iconSizePx = iconSizePx,
-            iconTextSizePx = iconTextSizePx,
+            iconTextSizePx = effectiveIconTextSizePx,
             iconDrawablePaddingPx = iconDrawablePaddingPx,
             cellScaleToFit = cellScaleToFit,
             cellWidthPx = cellWidthPx,
@@ -282,7 +315,7 @@ object WorkspaceProfileNonResponsiveFactory {
             cellLayoutBorderSpacePx = cellLayoutBorderSpacePx,
             desiredWorkspaceHorizontalMarginPx = desiredWorkspaceHorizontalMarginPx,
             cellYPaddingPx = -1,
-            maxIconTextLineCount = 1,
+            maxIconTextLineCount = if (isItemsLabelHidden) 0 else 1,
             iconCenterVertically = false,
             gridVisualizationPaddingX =
                 res.getDimensionPixelSize(R.dimen.grid_visualization_horizontal_cell_spacing),
@@ -290,6 +323,7 @@ object WorkspaceProfileNonResponsiveFactory {
                 res.getDimensionPixelSize(R.dimen.grid_visualization_vertical_cell_spacing),
             workspacePageIndicatorHeight = workspacePageIndicatorHeight,
             workspacePageIndicatorOverlapWorkspace = workspacePageIndicatorOverlapWorkspace,
+            isItemsLabelHidden = isItemsLabelHidden,
             iconDrawablePaddingOriginalPx = iconDrawablePaddingOriginalPx,
             desiredWorkspaceHorizontalMarginOriginalPx = desiredWorkspaceHorizontalMarginOriginalPx,
             workspaceContentScale = res.getFloat(R.dimen.workspace_content_scale),
@@ -352,12 +386,20 @@ object WorkspaceProfileNonResponsiveFactory {
                 isVerticalLayout -> 0
                 else -> pxFromDp(inv.horizontalMargin[typeIndex], metrics)
             }
-        var iconTextSizePx = iconTextSizePxParam
+        val isItemsLabelHidden =
+            shouldHideWorkspaceLabels(
+                deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden
+            )
+        var iconTextSizePx = if (isItemsLabelHidden) 0 else iconTextSizePxParam
         var iconSizePx = iconSizePxParam
         var iconDrawablePaddingPx =
-            (getNormalizedIconDrawablePadding(iconSizePx, iconDrawablePaddingOriginalPx) *
-                    iconScale)
-                .toInt()
+            if (isItemsLabelHidden) {
+                0
+            } else {
+                (getNormalizedIconDrawablePadding(iconSizePx, iconDrawablePaddingOriginalPx) *
+                        iconScale)
+                    .toInt()
+            }
         var cellWidthPx = pxFromDp(inv.minCellSize.get(typeIndex).x, metrics, scale)
         var cellHeightPx = pxFromDp(inv.minCellSize.get(typeIndex).y, metrics, scale)
 
@@ -380,7 +422,11 @@ object WorkspaceProfileNonResponsiveFactory {
         }
 
         var cellTextAndPaddingHeight: Int =
-            iconDrawablePaddingPx + Utilities.calculateTextHeight(iconTextSizePx.toFloat())
+            if (isItemsLabelHidden) {
+                0
+            } else {
+                iconDrawablePaddingPx + Utilities.calculateTextHeight(iconTextSizePx.toFloat())
+            }
         var cellContentHeight: Int = iconSizePx + cellTextAndPaddingHeight
         if (cellHeightPx < cellContentHeight) {
             // If cellHeight no longer fit iconSize, reduce borderSpace to make cellHeight
@@ -409,7 +455,12 @@ object WorkspaceProfileNonResponsiveFactory {
                     iconTextSizePx = (iconTextSizePx * ratio).toInt()
                 }
                 cellTextAndPaddingHeight =
-                    iconDrawablePaddingPx + Utilities.calculateTextHeight(iconTextSizePx.toFloat())
+                    if (isItemsLabelHidden) {
+                        0
+                    } else {
+                        iconDrawablePaddingPx +
+                            Utilities.calculateTextHeight(iconTextSizePx.toFloat())
+                    }
             }
             cellContentHeight = iconSizePx + cellTextAndPaddingHeight
         }
@@ -478,7 +529,7 @@ object WorkspaceProfileNonResponsiveFactory {
             cellLayoutBorderSpacePx = cellLayoutBorderSpacePx,
             desiredWorkspaceHorizontalMarginPx = desiredWorkspaceHorizontalMarginPx,
             cellYPaddingPx = max(0, (cellHeightPx - cellContentHeight)) / 2,
-            maxIconTextLineCount = 1,
+            maxIconTextLineCount = if (isItemsLabelHidden) 0 else 1,
             iconCenterVertically = isVerticalLayout,
             gridVisualizationPaddingX =
                 res.getDimensionPixelSize(R.dimen.grid_visualization_horizontal_cell_spacing),
@@ -486,6 +537,7 @@ object WorkspaceProfileNonResponsiveFactory {
                 res.getDimensionPixelSize(R.dimen.grid_visualization_vertical_cell_spacing),
             workspacePageIndicatorHeight = workspacePageIndicatorHeight,
             workspacePageIndicatorOverlapWorkspace = workspacePageIndicatorOverlapWorkspace,
+            isItemsLabelHidden = isItemsLabelHidden,
             iconDrawablePaddingOriginalPx = iconDrawablePaddingOriginalPx,
             desiredWorkspaceHorizontalMarginOriginalPx = desiredWorkspaceHorizontalMarginOriginalPx,
             workspaceContentScale = res.getFloat(R.dimen.workspace_content_scale),
@@ -552,9 +604,10 @@ object WorkspaceProfileNonResponsiveFactory {
             cellStyle.getDimensionPixelSize(R.styleable.CellStyle_iconDrawablePadding, 0)
         cellStyle.recycle()
         // Workspace
-        return when {
-            isScalableGrid ->
-                createWorkspaceProfileScalable(
+        val workspaceProfile =
+            when {
+                isScalableGrid ->
+                    createWorkspaceProfileScalable(
                         res = res,
                         scale = scale,
                         inv = inv,
@@ -572,12 +625,9 @@ object WorkspaceProfileNonResponsiveFactory {
                         hotseatProfile = hotseatProfile,
                         deviceProperties = deviceProperties,
                     )
-                    .let {
-                        applyWorkspaceLabelVisibility(deviceProperties, isVerticalLayout, it, inv)
-                    }
 
-            else ->
-                createWorkspaceProfileNonScalable(
+                else ->
+                    createWorkspaceProfileNonScalable(
                         res = res,
                         deviceProperties = deviceProperties,
                         cellScaleToFit = cellScaleToFit,
@@ -593,10 +643,13 @@ object WorkspaceProfileNonResponsiveFactory {
                         panelCount = panelCount,
                         scale = scale,
                     )
-                    .let {
-                        applyWorkspaceLabelVisibility(deviceProperties, isVerticalLayout, it, inv)
-                    }
-        }
+            }
+        return hideWorkspaceLabelsIfNotEnoughSpace(
+            isVerticalLayout = isVerticalLayout,
+            workspaceProfile = workspaceProfile,
+            inv = inv,
+            unhiddenIconTextSizePx = iconTextSizePx,
+        )
     }
 
     fun createWorkspaceProfileNonResponsive(
